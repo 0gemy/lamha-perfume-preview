@@ -70,18 +70,19 @@ scene.add(halo);
 const lbc = document.createElement('canvas'); lbc.width = lbc.height = 256;
 const lx = lbc.getContext('2d');
 const lr = lx.createRadialGradient(128, 128, 0, 128, 128, 128);
-lr.addColorStop(0, 'rgba(255,214,164,0.95)'); lr.addColorStop(0.28, 'rgba(214,110,26,0.58)');
-lr.addColorStop(0.52, 'rgba(70,22,2,0.26)'); lr.addColorStop(0.74, 'rgba(10,6,6,0.08)'); lr.addColorStop(1, 'rgba(0,0,0,0)');
+lr.addColorStop(0, 'rgba(255,222,178,1)'); lr.addColorStop(0.45, 'rgba(226,126,36,0.95)');
+lr.addColorStop(0.70, 'rgba(140,60,12,0.55)'); lr.addColorStop(0.88, 'rgba(40,16,4,0.18)'); lr.addColorStop(1, 'rgba(0,0,0,0)');
 lx.fillStyle = lr; lx.fillRect(0, 0, 256, 256);
-const lightbox = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 1.35), new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(lbc), transparent: true}));
-lightbox.position.set(0, 0.06, -0.92);
+const lightbox = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.9), new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(lbc), transparent: true}));
+lightbox.position.set(0, -0.06, -1.05);
 scene.add(lightbox);
 halo.visible = false;
 
-const gold = new THREE.MeshStandardMaterial({color: 0xe8c274, metalness: 1.0, roughness: 0.16, envMapIntensity: 2.2});
+const gold = new THREE.MeshStandardMaterial({color: 0xd8a244, metalness: 1.0, roughness: 0.10, envMapIntensity: 1.7});
 const glass = new THREE.MeshPhysicalMaterial({
-  color: 0xffe0b8, metalness: 0, roughness: 0.05, transmission: 1.0, ior: 1.52,
-  thickness: 0.17, attenuationColor: new THREE.Color(0xb05412), attenuationDistance: 0.46,
+  color: 0xffd9a8, metalness: 0, roughness: 0.05, transmission: 1.0, ior: 1.52,
+  emissive: new THREE.Color(0x6e2a00), emissiveIntensity: 0.5,
+  thickness: 0.12, attenuationColor: new THREE.Color(0xc46a1c), attenuationDistance: 0.70,
   clearcoat: 1.0, clearcoatRoughness: 0.03, envMapIntensity: 1.5, side: THREE.FrontSide
 });
 
