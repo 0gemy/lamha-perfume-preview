@@ -90,10 +90,11 @@ let collarMesh, stopper;
 
 Promise.all([
   new Promise((res, rej) => loader.load('body-final.glb', res, undefined, rej)),
-  new Promise((res, rej) => tex.load('lace.png', res, undefined, rej)),
+  new Promise((res, rej) => tex.load('collar-band.png', res, undefined, rej)),
 ]).then(([gltf, laceTex]) => {
   const body = gltf.scene.getObjectByProperty('isMesh', true);
   const g = body.geometry;
+  if (!g.attributes.normal) g.computeVertexNormals();
   g.computeBoundingBox();
   const bb = g.boundingBox;
   const c = bb.getCenter(new THREE.Vector3());
