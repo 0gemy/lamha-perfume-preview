@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>لمحة — القارورة</title>
+<style>
+  html,body{margin:0;padding:0;background:#07070a;overflow:hidden;height:100%}
+  #c{display:block;width:100vw;height:100vh}
+  #err{position:fixed;left:0;bottom:0;color:#f66;font:11px monospace;white-space:pre;z-index:9;max-width:100%}
+</style>
+<script type="importmap">
+{"imports":{
+  "three":"./vendor/three.module.js",
+  "three/addons/":"./vendor/"
+}}
+</script>
+</head>
+<body>
+<canvas id="c"></canvas><div id="err"></div>
+<script type="module">
+window.__err = '';
+const fail = (m) => { window.__err += m + ' '; document.getElementById('err').textContent = window.__err; };
+window.addEventListener('error', e => fail(e.message));
+
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { gsap } from './vendor/gsap/index.js';
+
+const W = innerWidth, H = innerHeight;
+const renderer = new THREE.WebGLRenderer({canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true});
+renderer.setSize(W, H, false);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x07070a);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.7;
+
+const camera = new THREE.PerspectiveCamera(34, W / H, 0.01, 60);
+
+// backdrop the glass refracts: soft vertical gradient
+const gc = document.createElement('canvas'); gc.width = 8; gc.height = 256;
+const g2 = gc.getContext('2d');
+const lg = g2.createLinearGradient(0, 0, 0, 256);
+lg.addColorStop(0, '#2a2a30'); lg.addColorStop(0.6, '#141418'); lg.addColorStop(1, '#08080a');
+g2.fillStyle = lg; g2.fillRect(0, 0, 8, 256);
+const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(10, 6), new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(gc)}));
+backdrop.position.set(0, 0.5, -2.2);
+scene.add(backdrop);
+
+// materials
+const glass = new THREE.MeshPhysicalMaterial({
+  color: 0xc9761f, metalness: 0, roughness: 0.04, transmission: 1.0, ior: 1.5,
+  thickness: 0.06, attenuationColor: new THREE.Color(0x9a4410), attenuationDistance: 0.45,
+  clearcoat: 1.0, clearcoatRoughness: 0.05, envMapIntensity: 1.3, side: THREE.FrontSide
+});
+const gold = new THREE.MeshStandardMaterial({color: 0xe6c169, metalness: 1.0, roughness: 0.18, envMapIntensity: 2.0, side: THREE.DoubleSide});
+
+const loader = new GLTFLoader();
+const tex = new THREE.TextureLoader();
+
+const group = new THREE.Group();
+scene.add(group);
+
+let collarMesh, stopper;
+
+Promise.all([
+  new Promise((res, rej) => loader.load('body-final.glb', res, undefined, rej)),
+  new Promise((res, rej) => tex.load('lace.png', res, undefined, rej)),
+]).then(([gltf, laceTex]) => {
+  const body = gltf.scene.getObjectByProperty('isMesh', true);
+  const g = body.geometry;
+  g.computeBoundingBox();
+  const bb = g.boundingBox;
+  const c = bb.getCenter(new THREE.Vector3());
+  g.translate(-c.x, -c.y, -c.z);
+  g.computeBoundingBox();
+  const size = g.boundingBox.getSize(new THREE.Vector3());
+
+  const bodyMesh = new THREE.Mesh(g, glass);
+  bodyMesh.castShadow = true; bodyMesh.receiveShadow = true;
+  group.add(bodyMesh);
+
+  // openwork collar: a real pierced band, alpha-cut so the amber shows through
+  laceTex.wrapS = THREE.RepeatWrapping;
+  laceTex.wrapT = THREE.ClampToEdgeWrapping;
+  laceTex.repeat.set(3, 1);
+  laceTex.anisotropy = 8;
+  const collarH = 0.148;
+  const collarProfile = [
+    new THREE.Vector2(0.299, 0.152), new THREE.Vector2(0.291, 0.178), new THREE.Vector2(0.278, 0.205),
+    new THREE.Vector2(0.262, 0.232), new THREE.Vector2(0.238, 0.258), new THREE.Vector2(0.205, 0.278),
+    new THREE.Vector2(0.186, 0.300)
+  ];
+  const collarGeo = new THREE.LatheGeometry(collarProfile, 160);
+  const collarMat = new THREE.MeshStandardMaterial({
+    color: 0xe6c169, metalness: 1.0, roughness: 0.18, envMapIntensity: 2.0,
+    alphaMap: laceTex, alphaTest: 0.5, side: THREE.DoubleSide
+  });
+  collarMesh = new THREE.Mesh(collarGeo, collarMat);
+  collarMesh.position.set(0, 0, 0);
+  collarMesh.castShadow = true;
+  group.add(collarMesh);
+
+  // gold rim on the lip
+  const rimGeo = new THREE.TorusGeometry(0.089, 0.008, 16, 96);
+  const rimMesh = new THREE.Mesh(rimGeo, gold);
+  rimMesh.rotation.x = Math.PI / 2;
+  rimMesh.position.set(0, 0.498, 0);
+  group.add(rimMesh);
+
+  // stopper: sits in the mouth, its own node so it lifts
+  stopper = new THREE.Group();
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.047, 48, 32), gold);
+  ball.position.y = 0.0;
+  ball.castShadow = true;
+  stopper.add(ball);
+  const collar2 = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.034, 0.020, 40), gold);
+  collar2.position.y = -0.040;
+  stopper.add(collar2);
+  stopper.position.set(0, 0.474, 0);
+  group.add(stopper);
+
+  // smoke: soft additive sprites rising from the mouth
+  const sc = document.createElement('canvas'); sc.width = sc.height = 128;
+  const s2 = sc.getContext('2d');
+  const rg = s2.createRadialGradient(64, 64, 0, 64, 64, 64);
+  rg.addColorStop(0, 'rgba(255,255,255,0.9)');
+  rg.addColorStop(0.45, 'rgba(255,255,255,0.28)');
+  rg.addColorStop(1, 'rgba(255,255,255,0)');
+  s2.fillStyle = rg; s2.fillRect(0, 0, 128, 128);
+  const smokeTex = new THREE.CanvasTexture(sc);
+  const smokeMat = new THREE.SpriteMaterial({map: smokeTex, color: 0xf3e6d2, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false});
+  const puffs = [];
+  for (let i = 0; i < 26; i++) {
+    const s = new THREE.Sprite(smokeMat.clone());
+    s.position.set((Math.random() - 0.5) * 0.06, 0.52 + Math.random() * 0.05, (Math.random() - 0.5) * 0.06);
+    s.scale.setScalar(0.08 + Math.random() * 0.1);
+    s.userData.seed = Math.random();
+    scene.add(s); puffs.push(s);
+  }
+  window.__puffs = puffs;
+
+  // set
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(4, 64), new THREE.MeshStandardMaterial({color: 0x0a0a0c, roughness: 0.9, metalness: 0}));
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = -size.y / 2 - 0.002;
+  floor.receiveShadow = true;
+  scene.add(floor);
+
+  const key = new THREE.DirectionalLight(0xfff1dd, 1.6);
+  key.position.set(1.3, 2.1, 1.5); key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.camera.near = 0.1; key.shadow.camera.far = 12;
+  key.shadow.camera.left = -1.2; key.shadow.camera.right = 1.2;
+  key.shadow.camera.top = 1.2; key.shadow.camera.bottom = -1.2;
+  key.shadow.bias = -0.0008;
+  scene.add(key);
+
+  const back = new THREE.SpotLight(0xffd6a0, 40, 8, 0.9, 0.7, 1.2);
+  back.position.set(-0.6, 0.9, -1.6);
+  back.target.position.set(0, 0.15, 0);
+  scene.add(back); scene.add(back.target);
+
+  const rimL = new THREE.DirectionalLight(0xbfd4ff, 1.6);
+  rimL.position.set(-1.8, 0.8, -1.2);
+  scene.add(rimL);
+
+  camera.position.set(0, 0.02, size.y * 2.35);
+  camera.lookAt(0, 0, 0);
+
+  renderer.render(scene, camera);
+  window.__ready = true;
+
+  // GSAP timeline: lift the stopper, smoke ramps, camera pushes into the smoke
+  const tl = gsap.timeline({paused: true});
+  tl.to(stopper.position, {y: 0.95, duration: 2.4, ease: 'power2.inOut'}, 0)
+    .to(stopper.rotation, {y: Math.PI * 0.6, duration: 2.4, ease: 'power2.inOut'}, 0)
+    .to(window.__puffs.map(p => p.material), {opacity: 0.55, duration: 1.8, stagger: 0.03}, 0.35)
+    .to(window.__puffs.map(p => p.scale), {x: 0.42, y: 0.42, z: 1, duration: 3.2, stagger: 0.04}, 0.4)
+    .to(camera.position, {z: size.y * 0.62, y: 0.10, duration: 3.6, ease: 'power2.inOut'}, 1.1)
+    .to(renderer, {toneMappingExposure: 1.45, duration: 2.2}, 1.6);
+  window.__tl = tl;
+  if (new URLSearchParams(location.search).get('play') === '1') tl.play();
+}).catch(e => fail(String(e)));
+
+function tick() {
+  requestAnimationFrame(tick);
+  if (window.__puffs) {
+    const t = performance.now() / 1000;
+    for (const p of window.__puffs) {
+      p.position.x += Math.sin(t * 0.7 + p.userData.seed * 8) * 0.0004;
+      p.position.y += 0.0011 + p.userData.seed * 0.0006;
+    }
+  }
+  renderer.render(scene, camera);
+}
+tick();
+</script>
+</body>
+</html>
