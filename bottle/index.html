@@ -74,7 +74,7 @@ scene.add(glow);
 // materials
 const glass = new THREE.MeshPhysicalMaterial({
   color: 0xffffff, metalness: 0, roughness: 0.05, transmission: 1.0, ior: 1.52,
-  thickness: 0.30, attenuationColor: new THREE.Color(0xff7a10), attenuationDistance: 0.26,
+  thickness: 0.30, attenuationColor: new THREE.Color(0xff7a10), attenuationDistance: 0.34,
   clearcoat: 1.0, clearcoatRoughness: 0.04, envMapIntensity: 1.2, specularIntensity: 1.0,
   side: THREE.FrontSide
 });
@@ -127,7 +127,7 @@ Promise.all([
       for (const v of [a, b, cV]) {
         const px = v.x + n.x * collarOff, py = v.y + n.y * collarOff, pz = v.z + n.z * collarOff;
         cpos.push(px, py, pz);
-        cuv.push((Math.atan2(px, pz) / (Math.PI * 2) + 0.5) * 3, (py - collarY0) / (collarY1 - collarY0));
+        cuv.push((Math.atan2(px, pz) / (Math.PI * 2) + 0.5) * 4, (py - collarY0) / (collarY1 - collarY0));
       }
     }
     const collarGeo = new THREE.BufferGeometry();
@@ -144,22 +144,22 @@ Promise.all([
   }
 
   // gold rim on the lip
-  const rimGeo = new THREE.TorusGeometry(0.100, 0.0065, 16, 96);
+  const rimGeo = new THREE.TorusGeometry(0.109, 0.0075, 16, 96);
   const rimMesh = new THREE.Mesh(rimGeo, gold);
   rimMesh.rotation.x = Math.PI / 2;
-  rimMesh.position.set(0, 0.497, 0);
+  rimMesh.position.set(0, 0.440, 0);
   group.add(rimMesh);
 
   // stopper: seated in the mouth, its own node so it lifts
   stopper = new THREE.Group();
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.0445, 48, 32), gold);
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.0715, 48, 32), gold);
   ball.position.y = 0.0; ball.castShadow = true;
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.050, 0.013, 48), gold);
-  cap.position.y = 0.036; cap.castShadow = true;
-  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.021, 32, 24), gold);
-  knob.position.y = 0.060;
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.098, 0.088, 0.014, 56), gold);
+  cap.position.y = 0.062; cap.castShadow = true;
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.026, 32, 24), gold);
+  knob.position.y = 0.092;
   stopper.add(ball); stopper.add(cap); stopper.add(knob);
-  stopper.position.set(0, 0.455, 0);
+  stopper.position.set(0, 0.392, 0);
   group.add(stopper);
 
   // smoke: soft additive sprites rising from the mouth
