@@ -18,12 +18,14 @@
 <div id="err"></div>
 <script type="module">
 window.__err = '';
+window.__THREE_REF = null;
 const fail = (m) => { window.__err += m + ' '; document.getElementById('err').textContent = window.__err; };
 window.addEventListener('error', e => fail(e.message));
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+window.__THREE_REF = THREE;
 
 const W = innerWidth, H = innerHeight;
 const renderer = new THREE.WebGLRenderer({canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true});
@@ -37,7 +39,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x050507);
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.55;
+scene.environmentIntensity = 1.35;
 
 const camera = new THREE.PerspectiveCamera(34, W / H, 0.01, 60);
 
@@ -65,11 +67,21 @@ halo.position.set(0, 0.02, -0.85);
 halo.scale.set(1.25, 1.25, 1);
 scene.add(halo);
 
+const lbc = document.createElement('canvas'); lbc.width = lbc.height = 256;
+const lx = lbc.getContext('2d');
+const lr = lx.createRadialGradient(128, 128, 0, 128, 128, 128);
+lr.addColorStop(0, 'rgba(255,238,206,1)'); lr.addColorStop(0.45, 'rgba(255,172,84,1)'); lr.addColorStop(1, 'rgba(120,40,0,1)');
+lx.fillStyle = lr; lx.fillRect(0, 0, 256, 256);
+const lightbox = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.9), new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(lbc)}));
+lightbox.position.set(0, 0.02, -0.9);
+scene.add(lightbox);
+halo.material.opacity = 0.35;
+
 const gold = new THREE.MeshStandardMaterial({color: 0xe8c274, metalness: 1.0, roughness: 0.16, envMapIntensity: 2.2});
 const glass = new THREE.MeshPhysicalMaterial({
   color: 0xffffff, metalness: 0, roughness: 0.05, transmission: 1.0, ior: 1.52,
-  thickness: 0.34, attenuationColor: new THREE.Color(0xff8f1e), attenuationDistance: 0.30,
-  clearcoat: 1.0, clearcoatRoughness: 0.04, envMapIntensity: 1.4, side: THREE.FrontSide
+  thickness: 0.16, attenuationColor: new THREE.Color(0xff9a30), attenuationDistance: 0.50,
+  clearcoat: 1.0, clearcoatRoughness: 0.03, envMapIntensity: 1.5, side: THREE.FrontSide
 });
 
 const group = new THREE.Group();
@@ -131,7 +143,7 @@ new GLTFLoader().load('body-orig.glb', (gltf) => {
 
   renderer.render(scene, camera);
   window.__scene = scene; window.__group = group; window.__glass = glass; window.__gold = gold;
-  window.__cam = camera; window.__halo = halo; window.__size = size;
+  window.__cam = camera; window.__halo = halo; window.__size = size; window.__lightbox = lightbox; window.__THREE = THREE;
   window.__ready = true;
 }, undefined, e => fail(String(e)));
 
