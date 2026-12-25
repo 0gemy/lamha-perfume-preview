@@ -70,17 +70,18 @@ scene.add(halo);
 const lbc = document.createElement('canvas'); lbc.width = lbc.height = 256;
 const lx = lbc.getContext('2d');
 const lr = lx.createRadialGradient(128, 128, 0, 128, 128, 128);
-lr.addColorStop(0, 'rgba(255,238,206,1)'); lr.addColorStop(0.45, 'rgba(255,172,84,1)'); lr.addColorStop(1, 'rgba(120,40,0,1)');
+lr.addColorStop(0, 'rgba(255,238,206,1)'); lr.addColorStop(0.38, 'rgba(255,158,54,1)');
+lr.addColorStop(0.66, 'rgba(96,32,2,1)'); lr.addColorStop(0.88, 'rgba(16,8,6,1)'); lr.addColorStop(1, 'rgba(5,5,7,1)');
 lx.fillStyle = lr; lx.fillRect(0, 0, 256, 256);
-const lightbox = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.9), new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(lbc)}));
-lightbox.position.set(0, 0.02, -0.9);
+const lightbox = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 2.1), new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(lbc)}));
+lightbox.position.set(0, 0.0, -0.78);
 scene.add(lightbox);
-halo.material.opacity = 0.35;
+halo.visible = false;
 
 const gold = new THREE.MeshStandardMaterial({color: 0xe8c274, metalness: 1.0, roughness: 0.16, envMapIntensity: 2.2});
 const glass = new THREE.MeshPhysicalMaterial({
   color: 0xffffff, metalness: 0, roughness: 0.05, transmission: 1.0, ior: 1.52,
-  thickness: 0.16, attenuationColor: new THREE.Color(0xff9a30), attenuationDistance: 0.50,
+  thickness: 0.24, attenuationColor: new THREE.Color(0xff8a10), attenuationDistance: 0.28,
   clearcoat: 1.0, clearcoatRoughness: 0.03, envMapIntensity: 1.5, side: THREE.FrontSide
 });
 
