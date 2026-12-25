@@ -32,7 +32,7 @@ const renderer = new THREE.WebGLRenderer({canvas: document.getElementById('c'), 
 renderer.setSize(W, H, false);
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.95;
+renderer.toneMappingExposure = 0.88;
 window.__renderer = renderer;
 
 const scene = new THREE.Scene();
@@ -70,18 +70,18 @@ scene.add(halo);
 const lbc = document.createElement('canvas'); lbc.width = lbc.height = 256;
 const lx = lbc.getContext('2d');
 const lr = lx.createRadialGradient(128, 128, 0, 128, 128, 128);
-lr.addColorStop(0, 'rgba(255,238,206,1)'); lr.addColorStop(0.38, 'rgba(255,158,54,1)');
-lr.addColorStop(0.66, 'rgba(96,32,2,1)'); lr.addColorStop(0.88, 'rgba(16,8,6,1)'); lr.addColorStop(1, 'rgba(5,5,7,1)');
+lr.addColorStop(0, 'rgba(255,214,164,0.95)'); lr.addColorStop(0.30, 'rgba(214,110,26,0.62)');
+lr.addColorStop(0.55, 'rgba(70,22,2,0.32)'); lr.addColorStop(0.80, 'rgba(6,4,4,1)'); lr.addColorStop(1, 'rgba(4,4,6,1)');
 lx.fillStyle = lr; lx.fillRect(0, 0, 256, 256);
-const lightbox = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 2.1), new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(lbc)}));
-lightbox.position.set(0, 0.0, -0.78);
+const lightbox = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 1.35), new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(lbc), transparent: true}));
+lightbox.position.set(0, 0.06, -0.92);
 scene.add(lightbox);
 halo.visible = false;
 
 const gold = new THREE.MeshStandardMaterial({color: 0xe8c274, metalness: 1.0, roughness: 0.16, envMapIntensity: 2.2});
 const glass = new THREE.MeshPhysicalMaterial({
-  color: 0xffffff, metalness: 0, roughness: 0.05, transmission: 1.0, ior: 1.52,
-  thickness: 0.24, attenuationColor: new THREE.Color(0xff8a10), attenuationDistance: 0.28,
+  color: 0xffd9a8, metalness: 0, roughness: 0.05, transmission: 1.0, ior: 1.52,
+  thickness: 0.30, attenuationColor: new THREE.Color(0x8f3600), attenuationDistance: 0.20,
   clearcoat: 1.0, clearcoatRoughness: 0.03, envMapIntensity: 1.5, side: THREE.FrontSide
 });
 
@@ -104,11 +104,26 @@ new GLTFLoader().load('body-orig.glb', (gltf) => {
   const pos = geo.attributes.position, nor = geo.attributes.normal, idx = geo.index;
   const gi = i => idx ? idx.getX(i) : i;
   const triCount = (idx ? idx.count : pos.count) / 3;
-  const bP = [], bN = [], cP = [], cN = [];
+  const bP = [], bN = [], cP = [], cN = [], rP = [], rN = [];
+  const COLLAR_Y0 = 0.055, COLLAR_Y1 = 0.345;
+  const va = new THREE.Vector3(), vb = new THREE.Vector3(), vc = new THREE.Vector3();
+  const e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), fn = new THREE.Vector3();
   for (let t = 0; t < triCount; t++) {
     const i0 = gi(t*3), i1 = gi(t*3+1), i2 = gi(t*3+2);
     const yc = (pos.getY(i0) + pos.getY(i1) + pos.getY(i2)) / 3;
-    const dst = yc > CAP_Y ? [cP, cN] : [bP, bN];
+    let dst = [bP, bN];
+    if (yc > CAP_Y) {
+      dst = [cP, cN];
+    } else if (yc > COLLAR_Y0 && yc < COLLAR_Y1) {
+      // relief band: a face belongs to the metalwork when its normal breaks away from the smooth shoulder
+      va.fromBufferAttribute(pos, i0); vb.fromBufferAttribute(pos, i1); vc.fromBufferAttribute(pos, i2);
+      e1.subVectors(vb, va); e2.subVectors(vc, va); fn.crossVectors(e1, e2).normalize();
+      const rx = (va.x + vb.x + vc.x) / 3, ry = (va.y + vb.y + vc.y) / 3, rz = (va.z + vb.z + vc.z) / 3;
+      const rl = Math.hypot(rx, rz) || 1e-9;
+      const nx = rx / rl, nz = rz / rl;
+      const radial = fn.x * nx + fn.z * nz - fn.y * 0.45;
+      if (radial < 0.86) dst = [rP, rN];
+    }
     for (const i of [i0, i1, i2]) {
       dst[0].push(pos.getX(i), pos.getY(i), pos.getZ(i));
       dst[1].push(nor.getX(i), nor.getY(i), nor.getZ(i));
@@ -122,8 +137,21 @@ new GLTFLoader().load('body-orig.glb', (gltf) => {
   };
   const bodyMesh = new THREE.Mesh(mk(bP, bN), glass);
   const capMesh = new THREE.Mesh(mk(cP, cN), gold);
-  bodyMesh.castShadow = capMesh.castShadow = true;
-  group.add(bodyMesh); group.add(capMesh);
+  const reliefMesh = new THREE.Mesh(mk(rP, rN), gold);
+  bodyMesh.castShadow = capMesh.castShadow = reliefMesh.castShadow = true;
+  group.add(bodyMesh); group.add(capMesh); group.add(reliefMesh);
+
+  // stopper: a gold sphere seated in the mouth, the thing that lifts
+  const stopper = new THREE.Group();
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.072, 56, 36), gold);
+  ball.castShadow = true;
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.062, 0.030, 40), gold);
+  neck.position.y = -0.062;
+  stopper.add(ball); stopper.add(neck);
+  stopper.position.set(0, 0.512, 0);
+  group.add(stopper);
+  window.__stopper = stopper;
+  window.__reliefCount = rP.length / 9;
 
   // framing: bottle fills the width of the phone frame, dark space above and below
   const visibleW = size.x / 0.90;
@@ -144,7 +172,7 @@ new GLTFLoader().load('body-orig.glb', (gltf) => {
 
   renderer.render(scene, camera);
   window.__scene = scene; window.__group = group; window.__glass = glass; window.__gold = gold;
-  window.__cam = camera; window.__halo = halo; window.__size = size; window.__lightbox = lightbox; window.__THREE = THREE;
+  window.__cam = camera; window.__halo = halo; window.__size = size; window.__lightbox = lightbox; window.__THREE = THREE; window.__relief = reliefMesh;
   window.__ready = true;
 }, undefined, e => fail(String(e)));
 
