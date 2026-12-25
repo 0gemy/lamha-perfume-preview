@@ -27,6 +27,7 @@ window.addEventListener('error', e => fail(e.message));
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { gsap } from './vendor/gsap/index.js';
 
 const W = innerWidth, H = innerHeight;
@@ -73,8 +74,8 @@ scene.add(glow);
 
 // materials
 const glass = new THREE.MeshPhysicalMaterial({
-  color: 0xffffff, metalness: 0, roughness: 0.05, transmission: 1.0, ior: 1.52,
-  thickness: 0.30, attenuationColor: new THREE.Color(0xff7a10), attenuationDistance: 0.34,
+  color: 0xffffff, metalness: 0, roughness: 0.06, transmission: 1.0, ior: 1.52,
+  thickness: 0.10, attenuationColor: new THREE.Color(0xff9a20), attenuationDistance: 0.85,
   clearcoat: 1.0, clearcoatRoughness: 0.04, envMapIntensity: 1.2, specularIntensity: 1.0,
   side: THREE.FrontSide
 });
@@ -107,7 +108,7 @@ Promise.all([
   group.add(bodyMesh);
 
   // openwork collar: a pierced band that hugs the shoulder surface exactly
-  const collarY0 = 0.126, collarY1 = 0.332, collarOff = 0.005;
+  const collarY0 = 0.146, collarY1 = 0.336, collarOff = 0.005;
   laceTex.wrapS = THREE.RepeatWrapping;
   laceTex.wrapT = THREE.ClampToEdgeWrapping;
   laceTex.repeat.set(1, 1);
@@ -128,12 +129,13 @@ Promise.all([
       for (const v of [a, b, cV]) {
         const px = v.x + n.x * collarOff, py = v.y + n.y * collarOff, pz = v.z + n.z * collarOff;
         cpos.push(px, py, pz);
-        cuv.push((Math.atan2(px, pz) / (Math.PI * 2) + 0.5) * 4, (py - collarY0) / (collarY1 - collarY0));
+        cuv.push((Math.atan2(px, pz) / (Math.PI * 2) + 0.5) * 3, (py - collarY0) / (collarY1 - collarY0));
       }
     }
-    const collarGeo = new THREE.BufferGeometry();
+    let collarGeo = new THREE.BufferGeometry();
     collarGeo.setAttribute('position', new THREE.Float32BufferAttribute(cpos, 3));
     collarGeo.setAttribute('uv', new THREE.Float32BufferAttribute(cuv, 2));
+    collarGeo = mergeVertices(collarGeo, 1e-4);
     collarGeo.computeVertexNormals();
     const collarMat = new THREE.MeshStandardMaterial({
       color: 0xe6c169, metalness: 1.0, roughness: 0.2, envMapIntensity: 2.0,
