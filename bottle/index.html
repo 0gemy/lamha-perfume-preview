@@ -139,24 +139,24 @@ new RGBELoader().load('hdri.hdr',(hdr)=>{
     const stonePos=[];
     const byOf=y=>Math.round((y-y0)/(y1-y0)*NB);
     // collar band: just under the neck where the filigree sits
-    for(let by=byOf(mouthY-0.26); by<=byOf(mouthY-0.05); by+=3){
-      for(let ba=0; ba<NA; ba+=2){
+    for(let by=byOf(mouthY-0.24); by<=byOf(mouthY-0.06); by+=5){
+      for(let ba=0; ba<NA; ba+=6){
         const r=rad(by,ba); if(r<=0.05||r>0.55) continue;
         const a=(ba+0.5)/NA*2*Math.PI-Math.PI;
         const y=y0+(by+0.5)/NB*(y1-y0);
-        stonePos.push({x:Math.cos(a)*(r+0.004), y:y, z:Math.sin(a)*(r+0.004), a:a, s:0.020+Math.random()*0.012, out:1});
+        stonePos.push({x:Math.cos(a)*(r+0.004), y:y, z:Math.sin(a)*(r+0.004), a:a, s:0.015+Math.random()*0.008, out:1});
       }
     }
     // facet ridges down the body
-    for(let by=byOf(y0+0.06); by<=byOf(mouthY-0.30); by+=4){
+    for(let by=byOf(y0+0.10); by<=byOf(mouthY-0.30); by+=8){
       let best=0; for(let ba=0;ba<NA;ba++) best=Math.max(best,rad(by,ba));
       if(best<=0.05) continue;
       for(let ba=0; ba<NA; ba++){
-        const r=rad(by,ba); if(r<best*0.965) continue;
+        const r=rad(by,ba); if(r<best*0.992) continue;
         if(rad(by,ba-1)>r||rad(by,ba+1)>r) continue;   // local ridge only
         const a=(ba+0.5)/NA*2*Math.PI-Math.PI;
         const y=y0+(by+0.5)/NB*(y1-y0);
-        stonePos.push({x:Math.cos(a)*(r+0.003), y:y, z:Math.sin(a)*(r+0.003), a:a, s:0.016+Math.random()*0.010, out:1});
+        stonePos.push({x:Math.cos(a)*(r+0.003), y:y, z:Math.sin(a)*(r+0.003), a:a, s:0.012+Math.random()*0.007, out:1});
       }
     }
     const gemGeo=new THREE.OctahedronGeometry(1,0);
@@ -175,7 +175,7 @@ new RGBELoader().load('hdri.hdr',(hdr)=>{
     // glints so the setting reads at phone width
     const glintTex=smokeTex();
     glints=[];
-    for(let i=0;i<22;i++){
+    for(let i=0;i<16;i++){
       const st=stonePos[Math.floor(Math.random()*stonePos.length)];
       const m=new THREE.SpriteMaterial({map:glintTex,transparent:true,depthWrite:false,opacity:0,blending:THREE.AdditiveBlending});
       const sp=new THREE.Sprite(m);
