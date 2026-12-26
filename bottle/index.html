@@ -105,12 +105,18 @@ new RGBELoader().load('hdri.hdr',(hdr)=>{
     const collar=new THREE.Mesh(new THREE.CylinderGeometry(bore*0.94,bore*1.02,bore*0.95,48),goldMat);
     collar.position.y=-bore*0.30;
     stopper.add(ball,collar);
+    const hitBall=new THREE.Mesh(new THREE.SphereGeometry(bore*2.1,16,12),
+      new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
+    stopper.add(hitBall);
     stopper.position.set(0,mouthY-bore*0.28,0);
     stopperHome=stopper.position.y;
     s.add(stopper);
 
     cam=new THREE.PerspectiveCamera(34,W/H,0.01,60);
-    const d=(sz.x/0.90)/(2*Math.tan(THREE.MathUtils.degToRad(17))*(W/H));
+    const halfTan=Math.tan(THREE.MathUtils.degToRad(17));
+    const dFitY=(sz.y/0.44)/(2*halfTan);                 // bottle ~44% of the page height
+    const dFitX=(sz.x/0.80)/(2*halfTan*(W/H));           // never wider than 80% of the page
+    const d=Math.max(dFitY,dFitX);
     camZ=d; cam.position.set(0,0,d); cam.lookAt(0,0,0);
 
     const k=new THREE.DirectionalLight(0xfff1dd,2.6); k.position.set(1.2,1.7,1.6); s.add(k);
@@ -204,7 +210,7 @@ function open(){
   const inv=document.getElementById('invite');
   tl=gsap.timeline({defaults:{ease:'power2.inOut'}});
   tl.to(state,{lift:1,duration:0.50,onUpdate:applyLift})
-    .to(stopper.position,{y:stopperHome+0.55,duration:1.05,ease:'power2.out'},0.40)
+    .to(stopper.position,{y:stopperHome+0.45,duration:1.05,ease:'power2.out'},0.40)
     .to(stopper.rotation,{z:0.85,x:0.32,duration:1.05,ease:'power2.out'},0.40)
     .to(stopper.scale,{x:0.001,y:0.001,z:0.001,duration:0.45,ease:'power2.in'},1.15)
     .to({v:0},{v:1,duration:0.75,onUpdate(){ smokeLevel=this.targets()[0].v; }},0.18)
