@@ -119,9 +119,9 @@ new RGBELoader().load('hdri.hdr',(hdr)=>{
     const d=Math.max(dFitY,dFitX);
     camZ=d; cam.position.set(0,0,d); cam.lookAt(0,0,0);
 
-    // ---- diamond setting on the gold collar and the facet ridges ----
+    // ---- pave setting worked into the gold collar ----
     o.updateMatrixWorld(true);
-    const NB=150, NA=72, y0=-sz.y/2, y1=sz.y/2;
+    const NB=200, NA=140, y0=-sz.y/2, y1=sz.y/2;
     const prof=new Float32Array(NB*NA).fill(-1);
     const vv=new THREE.Vector3();
     o.traverse(n=>{
@@ -136,70 +136,58 @@ new RGBELoader().load('hdri.hdr',(hdr)=>{
       }
     });
     const rad=(by,ba)=>prof[((by%NB)+NB)%NB*NA+((ba%NA)+NA)%NA];
-    const stonePos=[];
     const byOf=y=>Math.round((y-y0)/(y1-y0)*NB);
-    const angOf=ba=>(ba+0.5)/NA*2*Math.PI-Math.PI;
-    const baOf=a=>((Math.round((a+Math.PI)/(2*Math.PI)*NA)%NA)+NA)%NA;
     const yAt=by=>y0+(by+0.5)/NB*(y1-y0);
-    // 1) the collar: two rows of stones riding the widest point of the filigree band
-    let byC=byOf(mouthY-0.20), rC=0;
-    for(let by=byOf(mouthY-0.26); by<=byOf(mouthY-0.08); by++){
-      let m=0; for(let ba=0;ba<NA;ba++) m=Math.max(m,rad(by,ba));
-      if(m>rC){ rC=m; byC=by; }
-    }
-    for(const dy of [0,3]){
-      const by=byC+dy;
-      for(let i=0;i<26;i++){
-        const ba=baOf(i/26*2*Math.PI);
-        const r=rad(by,ba); if(r<=0.05||r>0.55) continue;
-        const a=angOf(ba);
-        stonePos.push({x:Math.cos(a)*(r+0.003), y:yAt(by), z:Math.sin(a)*(r+0.003), a:a, s:0.017+Math.random()*0.007});
+    const angOf=ba=>(ba+0.5)/NA*2*Math.PI-Math.PI;
+    const stonePos=[];
+    const byTop=byOf(mouthY-0.04), byBot=byOf(mouthY-0.30);
+    for(let by=byBot; by<=byTop; by++){
+      const arr=[];
+      for(let ba=0;ba<NA;ba++){ const r=rad(by,ba); if(r>0.02&&r<0.6) arr.push(r); }
+      if(!arr.length) continue;
+      arr.sort((a,b)=>a-b);
+      const med=arr[Math.floor(arr.length*0.5)];
+      for(let ba=0; ba<NA; ba++){
+        const r=rad(by,ba); if(r<=0.02||r>0.6) continue;
+        const proud=r>=med*1.004;                      // standing proud = the gold lace
+        if(Math.random() > (proud?0.34:0.10)) continue;
+        const a=angOf(ba)+(Math.random()-0.5)*0.010;
+        const y=yAt(by)+(Math.random()-0.5)*0.006;
+        const s=0.0050+Math.random()*0.0052;
+        stonePos.push({x:Math.cos(a)*(r+0.0022),y:y,z:Math.sin(a)*(r+0.0022),a:a,s:s});
       }
     }
-    // 2) the facet ridges: find them once at mid body, then run a line of stones down each
-    const byM=byOf(0); let best=0;
-    for(let ba=0;ba<NA;ba++) best=Math.max(best,rad(byM,ba));
-    const cand=[];
-    for(let ba=0;ba<NA;ba++){
-      const r=rad(byM,ba);
-      if(rad(byM,ba-1)>=r||rad(byM,ba+1)>=r) continue;
-      cand.push({ba:ba,r:r});
-    }
-    cand.sort((p,q)=>q.r-p.r);
-    const ridges=[];
-    for(const c of cand){
-      if(ridges.every(x=>Math.abs(x-c.ba)>=5)) ridges.push(c.ba);
-      if(ridges.length>=10) break;
-    }
-    for(const ba of ridges){
-      for(let by=byOf(y0+0.14); by<=byOf(mouthY-0.30); by+=6){
-        const r=rad(by,ba); if(r<=0.05||r>0.55) continue;
-        const a=angOf(ba);
-        stonePos.push({x:Math.cos(a)*(r+0.002), y:yAt(by), z:Math.sin(a)*(r+0.002), a:a, s:0.015+Math.random()*0.006});
-      }
-    }
+    for(let i=stonePos.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=stonePos[i]; stonePos[i]=stonePos[j]; stonePos[j]=t; }
+    if(stonePos.length>820) stonePos.length=820;
     const gemGeo=new THREE.OctahedronGeometry(1,0);
-    const gemMat=new THREE.MeshPhysicalMaterial({color:0xffffff,metalness:0.15,roughness:0.03,
-      envMapIntensity:7.0,clearcoat:1,clearcoatRoughness:0.02,flatShading:true});
+    const gemMat=new THREE.MeshPhysicalMaterial({color:0xffffff,metalness:0.0,roughness:0.045,
+      envMapIntensity:2.1,clearcoat:1,clearcoatRoughness:0.03,flatShading:true,
+      iridescence:0.35,iridescenceIOR:1.4});
+    const seatMat=new THREE.MeshPhysicalMaterial({color:0xd9a441,metalness:1.0,roughness:0.22,flatShading:true});
     const gems=new THREE.InstancedMesh(gemGeo,gemMat,stonePos.length);
+    const seats=new THREE.InstancedMesh(gemGeo,seatMat,stonePos.length);
     const dm=new THREE.Object3D();
     stonePos.forEach((st,i)=>{
       dm.position.set(st.x,st.y,st.z);
-      dm.lookAt(st.x+Math.cos(st.a),st.y+0.18,st.z+Math.sin(st.a));
+      dm.lookAt(st.x+Math.cos(st.a),st.y+0.22,st.z+Math.sin(st.a));
       dm.rotateX(Math.PI/2);
-      dm.scale.set(st.s*0.85,st.s*1.25,st.s*0.85);
+      dm.scale.set(st.s*0.80,st.s*1.15,st.s*0.80);
       dm.updateMatrix(); gems.setMatrixAt(i,dm.matrix);
+      dm.position.set(st.x-Math.cos(st.a)*st.s*0.55,st.y,st.z-Math.sin(st.a)*st.s*0.55);
+      dm.scale.set(st.s*1.15,st.s*1.25,st.s*1.15);
+      dm.updateMatrix(); seats.setMatrixAt(i,dm.matrix);
     });
-    gems.instanceMatrix.needsUpdate=true; s.add(gems);
-    // glints so the setting reads at phone width
+    gems.instanceMatrix.needsUpdate=true; seats.instanceMatrix.needsUpdate=true;
+    s.add(seats); s.add(gems);
+    const spark=new THREE.PointLight(0xfff4e2,1.6,1.6); spark.position.set(0.30,mouthY-0.13,0.55); s.add(spark);
     const glintTex=smokeTex();
     glints=[];
-    for(let i=0;i<16;i++){
+    for(let i=0;i<14;i++){
       const st=stonePos[Math.floor(Math.random()*stonePos.length)];
       const m=new THREE.SpriteMaterial({map:glintTex,transparent:true,depthWrite:false,opacity:0,blending:THREE.AdditiveBlending});
       const sp=new THREE.Sprite(m);
-      sp.position.set(st.x*1.03,st.y,st.z*1.03);
-      sp.scale.setScalar(0.030+Math.random()*0.045);
+      sp.position.set(st.x*1.02,st.y,st.z*1.02);
+      sp.scale.setScalar(0.012+Math.random()*0.016);
       sp.userData={ph:Math.random()*6.28,sp:0.7+Math.random()*1.6};
       glints.push(sp); s.add(sp);
     }
@@ -351,7 +339,7 @@ function tick(){
   for(const g of glints){
     const q=Math.pow(Math.max(0,Math.sin(t*g.userData.sp+g.userData.ph)),6);
     g.material.opacity=q*0.85;
-    g.scale.setScalar((0.030+0.030*q)*Math.max(0.6,near));
+    g.scale.setScalar((0.012+0.018*q)*Math.max(0.6,near));
   }
   window.__dbg={near:near,level:smokeLevel,maxOp:maxOp,camz:cam.position.z};
   cam.lookAt(lookTarget);
