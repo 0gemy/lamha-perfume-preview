@@ -188,14 +188,15 @@ new RGBELoader().load('../bottle/hdri.hdr',(hdr)=>{
     small.length=0;
     const all=small.concat(heroes);
     const gemGeo=new THREE.OctahedronGeometry(1,0);
+    const heroGeo=new THREE.IcosahedronGeometry(1,0);
     const gemMat=new THREE.MeshPhysicalMaterial({color:0xfff5e6,metalness:0.22,roughness:0.05,
       envMapIntensity:2.0,clearcoat:1,clearcoatRoughness:0.04,flatShading:true});
     const heroMat=new THREE.MeshPhysicalMaterial({color:0xfff6e8,metalness:0.15,roughness:0.03,
-      envMapIntensity:3.4,clearcoat:1,clearcoatRoughness:0.02,flatShading:true});
+      envMapIntensity:2.6,clearcoat:1,clearcoatRoughness:0.02,flatShading:true,iridescence:0.25});
     const seatMat=new THREE.MeshStandardMaterial({color:0x2a1a0c,metalness:0.6,roughness:0.55,flatShading:true});
     const gems=new THREE.InstancedMesh(gemGeo,gemMat,small.length);
     const seats=new THREE.InstancedMesh(gemGeo,seatMat,all.length);
-    const heroMesh=new THREE.InstancedMesh(gemGeo,heroMat,heroes.length);
+    const heroMesh=new THREE.InstancedMesh(heroGeo,heroMat,heroes.length);
     const dm=new THREE.Object3D();
     const seat=(st,i,scale)=>{ dm.position.set(st.x-Math.cos(st.a)*st.s*0.75,st.y,st.z-Math.sin(st.a)*st.s*0.75);
       dm.lookAt(st.x+Math.cos(st.a),st.y+0.22,st.z+Math.sin(st.a)); dm.rotateX(Math.PI/2);
