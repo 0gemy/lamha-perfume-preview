@@ -159,19 +159,23 @@ new RGBELoader().load('hdri.hdr',(hdr)=>{
     // 2) the facet ridges: find them once at mid body, then run a line of stones down each
     const byM=byOf(0); let best=0;
     for(let ba=0;ba<NA;ba++) best=Math.max(best,rad(byM,ba));
-    const ridges=[];
+    const cand=[];
     for(let ba=0;ba<NA;ba++){
       const r=rad(byM,ba);
-      if(r<best*0.985) continue;
-      if(rad(byM,ba-1)>r||rad(byM,ba+1)>r) continue;
-      if(ridges.some(x=>Math.abs(x-ba)<4)) continue;
-      ridges.push(ba);
+      if(rad(byM,ba-1)>=r||rad(byM,ba+1)>=r) continue;
+      cand.push({ba:ba,r:r});
+    }
+    cand.sort((p,q)=>q.r-p.r);
+    const ridges=[];
+    for(const c of cand){
+      if(ridges.every(x=>Math.abs(x-c.ba)>=5)) ridges.push(c.ba);
+      if(ridges.length>=10) break;
     }
     for(const ba of ridges){
       for(let by=byOf(y0+0.14); by<=byOf(mouthY-0.30); by+=6){
         const r=rad(by,ba); if(r<=0.05||r>0.55) continue;
         const a=angOf(ba);
-        stonePos.push({x:Math.cos(a)*(r+0.002), y:yAt(by), z:Math.sin(a)*(r+0.002), a:a, s:0.013+Math.random()*0.006});
+        stonePos.push({x:Math.cos(a)*(r+0.002), y:yAt(by), z:Math.sin(a)*(r+0.002), a:a, s:0.015+Math.random()*0.006});
       }
     }
     const gemGeo=new THREE.OctahedronGeometry(1,0);
