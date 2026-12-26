@@ -169,9 +169,9 @@ function open(){
     .to(card.rotation,{z:-0.02,duration:2.2},1.05)
     // camera moves in until the card fills the frame, then inside it
     .to(lookTarget,{y:card.position.y,duration:2.9,ease:'power2.inOut'},2.45)
-    .to(cam.position,{z:0.425,y:mouthY+0.02,duration:2.50,ease:'power2.in'},2.45)
-    .to(card.material,{opacity:0,duration:0.45,ease:'power1.in'},4.90)
-    .to(inv,{opacity:1,duration:0.85,ease:'power1.inOut'},4.95)
+    .to(cam.position,{z:0.425,y:mouthY+0.02,duration:2.15,ease:'power2.in'},2.45)
+    .to(card.material,{opacity:0,duration:0.40,ease:'power1.in'},4.62)
+    .to(inv,{opacity:1,duration:0.40,ease:'power1.inOut'},4.92)
     .to('#invite .rule, #invite .mark, #invite .ar',{opacity:1,duration:0.75,stagger:0.12},5.55)
     .to('#invite .line1, #invite .line2, #invite .enter',{opacity:1,duration:0.8,stagger:0.14},5.95)
     .set(inv,{pointerEvents:'auto'},6.6);
