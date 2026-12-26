@@ -94,7 +94,16 @@ new RGBELoader().load('../bottle/hdri.hdr',(hdr)=>{
     const bb=new THREE.Box3().setFromObject(o); const c=bb.getCenter(new THREE.Vector3()); const sz=bb.getSize(new THREE.Vector3());
     o.position.sub(c); s.add(o);
     let mat=null; o.traverse(n=>{ if(n.isMesh&&n.material&&!mat) mat=n.material; });
-    if(mat){ mat.metalness=1.0; mat.roughness=0.82; mat.side=THREE.DoubleSide; }
+    if(mat){ mat.metalness=1.0; mat.roughness=0.82; mat.side=THREE.DoubleSide;
+      const tl=new THREE.TextureLoader();
+      const bm=tl.load('tex0-baked.png'); bm.flipY=false; bm.colorSpace=THREE.SRGBColorSpace;
+      bm.wrapS=mat.map.wrapS; bm.wrapT=mat.map.wrapT; bm.repeat.copy(mat.map.repeat); bm.offset.copy(mat.map.offset);
+      bm.anisotropy=8;
+      const be=tl.load('tex0-baked-emis.png'); be.flipY=false; be.colorSpace=THREE.SRGBColorSpace;
+      be.wrapS=bm.wrapS; be.wrapT=bm.wrapT; be.repeat.copy(bm.repeat); be.offset.copy(bm.offset);
+      mat.map=bm; mat.emissiveMap=be; mat.emissive=new THREE.Color(0xffffff); mat.emissiveIntensity=0.45;
+      mat.needsUpdate=true;
+    }
 
     mouthY=sz.y/2;                 // top of the bottle after centering
     const bore=0.092;              // mouth bore radius
@@ -178,6 +187,7 @@ new RGBELoader().load('../bottle/hdri.hdr',(hdr)=>{
       }
     }
     nodes.sort((p,q)=>q.r-p.r);
+    nodes.length=0; // baked stones only
     const heroes=[];
     for(const nd of nodes){
       const a=angOf(nd.ba);
