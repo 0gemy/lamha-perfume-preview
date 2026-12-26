@@ -139,7 +139,7 @@ new RGBELoader().load('../bottle/hdri.hdr',(hdr)=>{
     const byOf=y=>Math.round((y-y0)/(y1-y0)*NB);
     const yAt=by=>y0+(by+0.5)/NB*(y1-y0);
     const angOf=ba=>(ba+0.5)/NA*2*Math.PI-Math.PI;
-    const byTop=byOf(mouthY-0.07), byBot=byOf(mouthY-0.29);
+    const byTop=byOf(mouthY-0.095), byBot=byOf(mouthY-0.285);
     // per-row median radius = the glass behind the lace
     const medBy={};
     for(let by=byBot; by<=byTop; by++){
@@ -181,14 +181,14 @@ new RGBELoader().load('../bottle/hdri.hdr',(hdr)=>{
     const heroes=[];
     for(const nd of nodes){
       const a=angOf(nd.ba);
-      if(heroes.some(h=>Math.abs(((h.a-a+Math.PI*3)%(Math.PI*2))-Math.PI)>0.22 && Math.abs(h.y-yAt(nd.by))<0.02)) continue;
-      heroes.push({x:Math.cos(a)*(nd.r+0.0008),y:yAt(nd.by),z:Math.sin(a)*(nd.r+0.0008),a:a,s:0.0115+Math.random()*0.0045});
-      if(heroes.length>=11) break;
+      if(heroes.some(h=>Math.abs(((h.a-a+Math.PI*3)%(Math.PI*2))-Math.PI)<0.26 && Math.abs(h.y-yAt(nd.by))<0.05)) continue;
+      heroes.push({x:Math.cos(a)*(nd.r+0.0008),y:yAt(nd.by),z:Math.sin(a)*(nd.r+0.0008),a:a,s:0.0125+Math.random()*0.0055});
+      if(heroes.length>=12) break;
     }
     const all=small.concat(heroes);
     const gemGeo=new THREE.OctahedronGeometry(1,0);
-    const gemMat=new THREE.MeshPhysicalMaterial({color:0xfff0dc,metalness:0.25,roughness:0.06,
-      envMapIntensity:1.5,clearcoat:1,clearcoatRoughness:0.04,flatShading:true});
+    const gemMat=new THREE.MeshPhysicalMaterial({color:0xfff5e6,metalness:0.22,roughness:0.05,
+      envMapIntensity:2.0,clearcoat:1,clearcoatRoughness:0.04,flatShading:true});
     const heroMat=new THREE.MeshPhysicalMaterial({color:0xfff6e8,metalness:0.15,roughness:0.03,
       envMapIntensity:3.4,clearcoat:1,clearcoatRoughness:0.02,flatShading:true});
     const seatMat=new THREE.MeshStandardMaterial({color:0x2a1a0c,metalness:0.6,roughness:0.55,flatShading:true});
