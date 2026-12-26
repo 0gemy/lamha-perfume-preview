@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<style>html,body{margin:0;background:#050507;overflow:hidden}canvas{display:block;width:100vw;height:100vh;touch-action:none}
+<style>html,body{margin:0;background:#2c0b12;overflow:hidden}canvas{display:block;width:100vw;height:100vh;touch-action:none}
 #invite{position:fixed;inset:0;background:#f6efe3;opacity:0;pointer-events:none;display:flex;align-items:center;justify-content:center;font-family:Georgia,serif;color:#3a2a18}
 #invite .frame{position:absolute;inset:18px;border:1px solid #c2a063;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
 #invite .frame:before{content:"";position:absolute;inset:8px;border:1px solid rgba(194,160,99,.42)}
@@ -34,7 +34,18 @@ const W=window.innerWidth||390, H=window.innerHeight||844;
 const r=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,preserveDrawingBuffer:true});
 r.setSize(W,H,false); r.setPixelRatio(Math.min(devicePixelRatio||1,2));
 r.toneMapping=THREE.ACESFilmicToneMapping; r.toneMappingExposure=1.22;
-const s=new THREE.Scene(); s.background=new THREE.Color(0x050507);
+const s=new THREE.Scene();
+(function(){
+  const cv=document.createElement('canvas'); cv.width=96; cv.height=320;
+  const g=cv.getContext('2d');
+  const lg=g.createLinearGradient(0,0,0,320);
+  lg.addColorStop(0,'#5a1d22'); lg.addColorStop(0.30,'#63241c'); lg.addColorStop(0.58,'#48141a'); lg.addColorStop(0.82,'#2c0b12'); lg.addColorStop(1,'#1c070c');
+  g.fillStyle=lg; g.fillRect(0,0,96,320);
+  const rg=g.createRadialGradient(48,150,6,48,150,170);
+  rg.addColorStop(0,'rgba(214,132,64,0.50)'); rg.addColorStop(0.5,'rgba(150,64,42,0.22)'); rg.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle=rg; g.fillRect(0,0,96,320);
+  const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; s.background=t;
+})();
 
 const GOLD=0xd9a441;
 const goldMat=new THREE.MeshPhysicalMaterial({color:GOLD,metalness:1.0,roughness:0.18,clearcoat:0.5,clearcoatRoughness:0.25});
@@ -135,7 +146,9 @@ new RGBELoader().load('hdri.hdr',(hdr)=>{
     const st=smokeTex();
     function puff(front,collar){
       const m=new THREE.SpriteMaterial({map:st,transparent:true,depthWrite:false,opacity:0});
-      m.color.setRGB(collar?0.60:0.76, collar?0.58:0.74, collar?0.55:0.71);
+      const bl=0.10+Math.random()*0.90;
+      const g0=collar?[0.62,0.60,0.58]:[0.80,0.78,0.75], b0=[0.46,0.60,0.98];
+      m.color.setRGB(g0[0]+(b0[0]-g0[0])*bl, g0[1]+(b0[1]-g0[1])*bl, g0[2]+(b0[2]-g0[2])*bl);
       const sp=new THREE.Sprite(m);
       sp.userData={phase:Math.random(),speed:(collar?0.07:0.10)+Math.random()*0.17,
         ang:Math.random()*Math.PI*2,
@@ -145,20 +158,21 @@ new RGBELoader().load('hdri.hdr',(hdr)=>{
         size:(collar?0.11:0.09)+Math.random()*(collar?0.13:0.17),
         z:collar?0.42+Math.random()*0.22:(front?0.30+Math.random()*0.40:-0.10+Math.random()*0.22),
         rise:(collar?0.18:0.45)+Math.random()*(collar?0.22:0.32),
-        op:collar?0.32:(front?0.18:0.34)};
+        op:collar?0.40:(front?0.24:0.42)};
       smokeGroup.add(sp); smoke.push(sp);
     }
-    for(let i=0;i<220;i++) puff(i%4===0,false);
-    for(let i=0;i<26;i++) puff(true,true);
+    for(let i=0;i<330;i++) puff(i%4===0,false);
+    for(let i=0;i<44;i++) puff(true,true);
     // smoke that rides with the card, so its lower edge stays inside the plume at any camera distance
-    for(let i=0;i<26;i++){
+    for(let i=0;i<38;i++){
       const m=new THREE.SpriteMaterial({map:st,transparent:true,depthWrite:false,opacity:0});
-      m.color.setRGB(0.60,0.58,0.55);
+      const bl2=0.10+Math.random()*0.85;
+      m.color.setRGB(0.62+(0.46-0.62)*bl2, 0.60+(0.60-0.60)*bl2, 0.58+(0.98-0.58)*bl2);
       const sp=new THREE.Sprite(m);
       sp.userData={card:true, phase:Math.random(), speed:0.06+Math.random()*0.10,
         dx:(Math.random()-0.5)*1.05, dy:Math.random()*0.60, dz:Math.random(),
         spin:(Math.random()-0.5)*0.8,
-        size:0.045+Math.random()*0.075, op:0.30+Math.random()*0.12};
+        size:0.045+Math.random()*0.075, op:0.38+Math.random()*0.14};
       smokeGroup.add(sp); smoke.push(sp);
     }
     // faint warm halo behind the card
@@ -265,7 +279,7 @@ function tick(){
     const op=near*smokeLevel*fade*u.op;
     sp.material.opacity=op; if(op>maxOp) maxOp=op;
   }
-  if(glow){ glow.material.opacity=near*smokeLevel*0.10; }
+  if(glow){ glow.material.opacity=near*smokeLevel*0.13; }
   cam.lookAt(lookTarget);
   r.render(s,cam);
   window.__lift=state.lift;
