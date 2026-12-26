@@ -82,7 +82,7 @@ function cardTex(){
 }
 
 let stopper=null, stopperHome=0, mouthY=0.5, card=null, cam=null, camZ=0;
-const smoke=[]; let smokeGroup=null, smokeLevel=0, glow=null;
+const smoke=[]; let smokeGroup=null, smokeLevel=0, glow=null, glints=[];
 const state={lift:0};
 const lookTarget=new THREE.Vector3(0,0,0);
 
@@ -119,6 +119,72 @@ new RGBELoader().load('hdri.hdr',(hdr)=>{
     const d=Math.max(dFitY,dFitX);
     camZ=d; cam.position.set(0,0,d); cam.lookAt(0,0,0);
 
+    // ---- diamond setting on the gold collar and the facet ridges ----
+    o.updateMatrixWorld(true);
+    const NB=150, NA=72, y0=-sz.y/2, y1=sz.y/2;
+    const prof=new Float32Array(NB*NA).fill(-1);
+    const vv=new THREE.Vector3();
+    o.traverse(n=>{
+      if(!n.isMesh||!n.geometry||!n.geometry.attributes.position) return;
+      const pa=n.geometry.attributes.position;
+      for(let i=0;i<pa.count;i++){
+        vv.fromBufferAttribute(pa,i).applyMatrix4(n.matrixWorld);
+        const by=Math.floor((vv.y-y0)/(y1-y0)*NB); if(by<0||by>=NB) continue;
+        const rr=Math.sqrt(vv.x*vv.x+vv.z*vv.z);
+        let ba=Math.floor((Math.atan2(vv.z,vv.x)+Math.PI)/(2*Math.PI)*NA)%NA; if(ba<0) ba+=NA;
+        const k2=by*NA+ba; if(rr>prof[k2]) prof[k2]=rr;
+      }
+    });
+    const rad=(by,ba)=>prof[((by%NB)+NB)%NB*NA+((ba%NA)+NA)%NA];
+    const stonePos=[];
+    const byOf=y=>Math.round((y-y0)/(y1-y0)*NB);
+    // collar band: just under the neck where the filigree sits
+    for(let by=byOf(mouthY-0.26); by<=byOf(mouthY-0.05); by+=3){
+      for(let ba=0; ba<NA; ba+=2){
+        const r=rad(by,ba); if(r<=0.05||r>0.55) continue;
+        const a=(ba+0.5)/NA*2*Math.PI-Math.PI;
+        const y=y0+(by+0.5)/NB*(y1-y0);
+        stonePos.push({x:Math.cos(a)*(r+0.004), y:y, z:Math.sin(a)*(r+0.004), a:a, s:0.020+Math.random()*0.012, out:1});
+      }
+    }
+    // facet ridges down the body
+    for(let by=byOf(y0+0.06); by<=byOf(mouthY-0.30); by+=4){
+      let best=0; for(let ba=0;ba<NA;ba++) best=Math.max(best,rad(by,ba));
+      if(best<=0.05) continue;
+      for(let ba=0; ba<NA; ba++){
+        const r=rad(by,ba); if(r<best*0.965) continue;
+        if(rad(by,ba-1)>r||rad(by,ba+1)>r) continue;   // local ridge only
+        const a=(ba+0.5)/NA*2*Math.PI-Math.PI;
+        const y=y0+(by+0.5)/NB*(y1-y0);
+        stonePos.push({x:Math.cos(a)*(r+0.003), y:y, z:Math.sin(a)*(r+0.003), a:a, s:0.016+Math.random()*0.010, out:1});
+      }
+    }
+    const gemGeo=new THREE.OctahedronGeometry(1,0);
+    const gemMat=new THREE.MeshPhysicalMaterial({color:0xffffff,metalness:0.15,roughness:0.03,
+      envMapIntensity:7.0,clearcoat:1,clearcoatRoughness:0.02,flatShading:true});
+    const gems=new THREE.InstancedMesh(gemGeo,gemMat,stonePos.length);
+    const dm=new THREE.Object3D();
+    stonePos.forEach((st,i)=>{
+      dm.position.set(st.x,st.y,st.z);
+      dm.lookAt(st.x+Math.cos(st.a),st.y+0.18,st.z+Math.sin(st.a));
+      dm.rotateX(Math.PI/2);
+      dm.scale.set(st.s*0.85,st.s*1.25,st.s*0.85);
+      dm.updateMatrix(); gems.setMatrixAt(i,dm.matrix);
+    });
+    gems.instanceMatrix.needsUpdate=true; s.add(gems);
+    // glints so the setting reads at phone width
+    const glintTex=smokeTex();
+    glints=[];
+    for(let i=0;i<22;i++){
+      const st=stonePos[Math.floor(Math.random()*stonePos.length)];
+      const m=new THREE.SpriteMaterial({map:glintTex,transparent:true,depthWrite:false,opacity:0,blending:THREE.AdditiveBlending});
+      const sp=new THREE.Sprite(m);
+      sp.position.set(st.x*1.03,st.y,st.z*1.03);
+      sp.scale.setScalar(0.030+Math.random()*0.045);
+      sp.userData={ph:Math.random()*6.28,sp:0.7+Math.random()*1.6};
+      glints.push(sp); s.add(sp);
+    }
+    window.__gemCount=stonePos.length;
     const k=new THREE.DirectionalLight(0xfff1dd,2.6); k.position.set(1.2,1.7,1.6); s.add(k);
     const rim=new THREE.DirectionalLight(0xffb070,1.9); rim.position.set(-1.3,0.5,-1.7); s.add(rim);
     const fill=new THREE.DirectionalLight(0xffe7c8,0.9); fill.position.set(-0.4,1.0,2.0); s.add(fill);
@@ -263,6 +329,11 @@ function tick(){
     sp.material.opacity=op; if(op>maxOp) maxOp=op;
   }
   if(glow){ glow.material.opacity=near*smokeLevel*0.10; }
+  for(const g of glints){
+    const q=Math.pow(Math.max(0,Math.sin(t*g.userData.sp+g.userData.ph)),6);
+    g.material.opacity=q*0.85;
+    g.scale.setScalar((0.030+0.030*q)*Math.max(0.6,near));
+  }
   window.__dbg={near:near,level:smokeLevel,maxOp:maxOp,camz:cam.position.z};
   cam.lookAt(lookTarget);
   r.render(s,cam);
