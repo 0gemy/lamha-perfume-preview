@@ -94,7 +94,14 @@ new RGBELoader().load('hdri.hdr',(hdr)=>{
     const bb=new THREE.Box3().setFromObject(o); const c=bb.getCenter(new THREE.Vector3()); const sz=bb.getSize(new THREE.Vector3());
     o.position.sub(c); s.add(o);
     let mat=null; o.traverse(n=>{ if(n.isMesh&&n.material&&!mat) mat=n.material; });
-    if(mat){ mat.metalness=1.0; mat.roughness=0.82; mat.side=THREE.DoubleSide; }
+    if(mat){ mat.metalness=1.0; mat.roughness=0.82; mat.side=THREE.DoubleSide;
+      const tl2=new THREE.TextureLoader();
+      const bm=tl2.load('tex0-baked.png'); bm.flipY=false; bm.colorSpace=THREE.SRGBColorSpace;
+      bm.wrapS=mat.map.wrapS; bm.wrapT=mat.map.wrapT; bm.repeat.copy(mat.map.repeat); bm.offset.copy(mat.map.offset); bm.anisotropy=8;
+      const be=tl2.load('tex0-baked-emis.png'); be.flipY=false; be.colorSpace=THREE.SRGBColorSpace;
+      be.wrapS=bm.wrapS; be.wrapT=bm.wrapT; be.repeat.copy(bm.repeat); be.offset.copy(bm.offset);
+      mat.map=bm; mat.emissiveMap=be; mat.emissive=new THREE.Color(0xffffff); mat.emissiveIntensity=0.45; mat.needsUpdate=true;
+    }
 
     mouthY=sz.y/2;                 // top of the bottle after centering
     const bore=0.092;              // mouth bore radius
@@ -163,8 +170,6 @@ new RGBELoader().load('hdri.hdr',(hdr)=>{
     card.position.set(0,mouthY-0.06,0.02); card.scale.setScalar(0.16); s.add(card);
 
     r.render(s,cam);
-    window.__S={scene:s,cam:cam,smoke:smoke,card:card,glow:glow,renderer:r,mat:mat};
-    window.__ready=true;
   },undefined,e=>{window.__err=String(e);});
 },undefined,e=>{window.__err='hdri '+e;});
 
@@ -228,8 +233,6 @@ function open(){
     .set(inv,{pointerEvents:'auto'},5.8);
 }
 
-window.__openNow=()=>open();
-window.__seek=(t)=>{ if(!tl) return 'no tl'; tl.pause(); tl.time(t); return 'ok'; };
 
 // ---------- render loop ----------
 const clock=new THREE.Clock();
@@ -263,7 +266,6 @@ function tick(){
     sp.material.opacity=op; if(op>maxOp) maxOp=op;
   }
   if(glow){ glow.material.opacity=near*smokeLevel*0.10; }
-  window.__dbg={near:near,level:smokeLevel,maxOp:maxOp,camz:cam.position.z};
   cam.lookAt(lookTarget);
   r.render(s,cam);
   window.__lift=state.lift;
