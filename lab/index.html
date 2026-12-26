@@ -185,6 +185,7 @@ new RGBELoader().load('../bottle/hdri.hdr',(hdr)=>{
       heroes.push({x:Math.cos(a)*(nd.r+0.0008),y:yAt(nd.by),z:Math.sin(a)*(nd.r+0.0008),a:a,s:0.0125+Math.random()*0.0055});
       if(heroes.length>=12) break;
     }
+    small.length=0;
     const all=small.concat(heroes);
     const gemGeo=new THREE.OctahedronGeometry(1,0);
     const gemMat=new THREE.MeshPhysicalMaterial({color:0xfff5e6,metalness:0.22,roughness:0.05,
