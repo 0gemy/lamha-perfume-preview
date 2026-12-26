@@ -102,10 +102,10 @@ new RGBELoader().load('hdri.hdr',(hdr)=>{
     // smoke
     smokeGroup=new THREE.Group(); s.add(smokeGroup);
     const st=smokeTex();
-    for(let i=0;i<90;i++){
+    for(let i=0;i<140;i++){
       const m=new THREE.SpriteMaterial({map:st,transparent:true,depthWrite:false,opacity:0});
       const sp=new THREE.Sprite(m);
-      sp.userData={phase:Math.random(),speed:0.13+Math.random()*0.20,drift:(Math.random()-0.5)*0.16,spin:(Math.random()-0.5)*0.6,size:0.16+Math.random()*0.30};
+      sp.userData={phase:Math.random(),speed:0.13+Math.random()*0.20,drift:(Math.random()-0.5)*0.16,spin:(Math.random()-0.5)*0.6,size:0.18+Math.random()*0.46};
       smokeGroup.add(sp); smoke.push(sp);
     }
     // invitation card
@@ -190,7 +190,7 @@ function tick(){
     sp.position.set(u.drift*p*3 + Math.sin(t*0.6+u.phase*6)*0.03, mouthY+0.02+p*1.30, 0.02+Math.sin(t*0.4+u.phase*5)*0.05);
     sp.scale.setScalar(u.size*(0.5+p*1.9));
     sp.material.rotation=u.spin*t*0.4;
-    sp.material.opacity=near*smokeLevel*Math.max(0,(1-p))*0.95*(0.30+0.70*Math.min(1,p*5));
+    sp.material.opacity=near*smokeLevel*Math.max(0,(1-p))*1.0*(0.30+0.70*Math.min(1,p*5));
   }
   cam.lookAt(lookTarget);
   r.render(s,cam);
