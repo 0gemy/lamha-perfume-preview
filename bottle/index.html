@@ -93,7 +93,7 @@ new RGBELoader().load('hdri.hdr',(hdr)=>{
       smokeGroup.add(sp); smoke.push(sp);
     }
     // invitation card
-    card=new THREE.Mesh(new THREE.PlaneGeometry(0.34,0.45),new THREE.MeshBasicMaterial({map:cardTex(),transparent:true,opacity:0,depthWrite:false}));
+    card=new THREE.Mesh(new THREE.PlaneGeometry(0.30,0.40),new THREE.MeshBasicMaterial({map:cardTex(),transparent:true,opacity:0,depthWrite:false}));
     card.position.set(0,mouthY+0.02,0.001); card.scale.setScalar(0.25); s.add(card);
 
     r.render(s,cam);
@@ -147,8 +147,8 @@ function open(){
     .to(stopper.scale,{x:0.001,y:0.001,z:0.001,duration:0.45,ease:'power2.in'},1.15)
     .to({v:0},{v:1,duration:0.85,onUpdate(){ smokeLevel=this.targets()[0].v; }},0.65)
     .to(card.material,{opacity:1,duration:0.55},1.25)
-    .to(card.position,{y:mouthY+0.085,duration:2.3,ease:'power2.out'},1.15)
-    .to(card.scale,{x:0.78,y:0.78,z:0.78,duration:2.3,ease:'power2.out'},1.15)
+    .to(card.position,{y:mouthY+0.015,duration:2.3,ease:'power2.out'},1.15)
+    .to(card.scale,{x:0.72,y:0.72,z:0.72,duration:2.3,ease:'power2.out'},1.15)
     .to(card.rotation,{z:-0.025,duration:2.3},1.15)
     .to(lookTarget,{y:mouthY*0.62,duration:2.7,ease:'power2.inOut'},2.30)
     .to(cam.position,{z:camZ*0.52,y:mouthY*0.72,duration:2.7,ease:'power2.inOut'},2.30)
