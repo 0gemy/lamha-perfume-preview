@@ -117,7 +117,7 @@ r.domElement.addEventListener('pointerdown',ev=>{
 });
 r.domElement.addEventListener('pointermove',ev=>{
   if(!dragging) return;
-  const dy=(startY-ev.clientY)/(H*0.42);
+  const dy=(startY-ev.clientY)/(H*0.20);
   state.lift=Math.max(0,Math.min(1,baseLift+dy));
   applyLift();
 });
