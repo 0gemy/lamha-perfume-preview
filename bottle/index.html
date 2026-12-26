@@ -1,13 +1,29 @@
 <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>html,body{margin:0;background:#050507;overflow:hidden}canvas{display:block;width:100vw;height:100vh;touch-action:none}
-#veil{position:fixed;inset:0;background:#f4ece0;opacity:0;pointer-events:none;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;font-family:Georgia,serif;color:#3a2a18}
-#veil .mark{font-size:30px;letter-spacing:.42em}
-#veil .sub{font-size:12px;letter-spacing:.30em;opacity:.65}
-#veil a{color:#8a6a34;font-size:12px;letter-spacing:.18em;text-decoration:none;border-bottom:1px solid #8a6a3455;padding-bottom:3px;margin-top:10px}
+#invite{position:fixed;inset:0;background:#f6efe3;opacity:0;pointer-events:none;display:flex;align-items:center;justify-content:center;font-family:Georgia,serif;color:#3a2a18}
+#invite .frame{position:absolute;inset:18px;border:1px solid #c2a063;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+#invite .frame:before{content:"";position:absolute;inset:8px;border:1px solid rgba(194,160,99,.42)}
+#invite .rule{width:64px;height:1px;background:#c2a063}
+#invite .mark{font-size:30px;letter-spacing:.42em;text-indent:.42em}
+#invite .ar{font-size:19px;color:#8a6a34;letter-spacing:.12em}
+#invite .line1{font-style:italic;font-size:19px;color:#5a4630;margin-top:10px}
+#invite .line2{font-size:11px;letter-spacing:.30em;color:#7a6a52;text-transform:uppercase}
+#invite .enter{margin-top:22px;color:#8a6a34;font-size:12px;letter-spacing:.22em;text-decoration:none;border-bottom:1px solid #8a6a3455;padding-bottom:3px}
+#invite .mark,#invite .ar,#invite .line1,#invite .line2,#invite .enter,#invite .rule{opacity:0}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/"}}</script></head>
 <body><canvas id="c"></canvas>
-<div id="veil"><div class="mark">LAMHA</div><div class="sub">لمحة</div><a href="../">ENTER</a></div>
+<div id="invite">
+  <div class="frame">
+    <div class="rule"></div>
+    <div class="mark">LAMHA</div>
+    <div class="ar">لمحة</div>
+    <div class="rule"></div>
+    <div class="line1">You are invited</div>
+    <div class="line2">a private evening</div>
+    <a class="enter" href="../">ENTER</a>
+  </div>
+</div>
 <script src="./vendor/gsap.min.js"></script>
 <script type="module">
 import * as THREE from 'three';
@@ -86,10 +102,10 @@ new RGBELoader().load('hdri.hdr',(hdr)=>{
     // smoke
     smokeGroup=new THREE.Group(); s.add(smokeGroup);
     const st=smokeTex();
-    for(let i=0;i<44;i++){
+    for(let i=0;i<90;i++){
       const m=new THREE.SpriteMaterial({map:st,transparent:true,depthWrite:false,opacity:0});
       const sp=new THREE.Sprite(m);
-      sp.userData={phase:Math.random(),speed:0.16+Math.random()*0.14,drift:(Math.random()-0.5)*0.09,spin:(Math.random()-0.5)*0.5,size:0.14+Math.random()*0.18};
+      sp.userData={phase:Math.random(),speed:0.13+Math.random()*0.20,drift:(Math.random()-0.5)*0.16,spin:(Math.random()-0.5)*0.6,size:0.16+Math.random()*0.30};
       smokeGroup.add(sp); smoke.push(sp);
     }
     // invitation card
@@ -140,20 +156,25 @@ function applyLift(){
 let tl=null;
 function open(){
   if(tl) return; window.__opening=true;
+  const inv=document.getElementById('invite');
   tl=gsap.timeline({defaults:{ease:'power2.inOut'}});
   tl.to(state,{lift:1,duration:0.50,onUpdate:applyLift})
     .to(stopper.position,{y:stopperHome+0.55,duration:1.05,ease:'power2.out'},0.40)
     .to(stopper.rotation,{z:0.85,x:0.32,duration:1.05,ease:'power2.out'},0.40)
     .to(stopper.scale,{x:0.001,y:0.001,z:0.001,duration:0.45,ease:'power2.in'},1.15)
-    .to({v:0},{v:1,duration:0.85,onUpdate(){ smokeLevel=this.targets()[0].v; }},0.65)
-    .to(card.material,{opacity:1,duration:0.55},1.25)
-    .to(card.position,{y:mouthY+0.015,duration:2.3,ease:'power2.out'},1.15)
-    .to(card.scale,{x:0.72,y:0.72,z:0.72,duration:2.3,ease:'power2.out'},1.15)
-    .to(card.rotation,{z:-0.025,duration:2.3},1.15)
-    .to(lookTarget,{y:mouthY*0.62,duration:2.7,ease:'power2.inOut'},2.30)
-    .to(cam.position,{z:camZ*0.52,y:mouthY*0.72,duration:2.7,ease:'power2.inOut'},2.30)
-    .to(card.material,{opacity:0,duration:0.7,ease:'power1.in'},4.05)
-    .to({v:0},{v:1,duration:1.3,onUpdate(){ document.getElementById('veil').style.opacity=this.targets()[0].v; }},4.30);
+    .to({v:0},{v:1,duration:1.05,onUpdate(){ smokeLevel=this.targets()[0].v; }},0.55)
+    .to(card.material,{opacity:1,duration:0.55},1.15)
+    .to(card.position,{y:mouthY+0.015,duration:2.2,ease:'power2.out'},1.05)
+    .to(card.scale,{x:0.72,y:0.72,z:0.72,duration:2.2,ease:'power2.out'},1.05)
+    .to(card.rotation,{z:-0.02,duration:2.2},1.05)
+    // camera moves in until the card fills the frame, then inside it
+    .to(lookTarget,{y:card.position.y,duration:2.9,ease:'power2.inOut'},2.45)
+    .to(cam.position,{z:0.075,y:mouthY+0.02,duration:2.9,ease:'power2.inOut'},2.45)
+    .to(card.material,{opacity:0,duration:0.55,ease:'power1.in'},4.85)
+    .to(inv,{opacity:1,duration:0.85,ease:'power1.inOut'},4.95)
+    .to('#invite .rule, #invite .mark, #invite .ar',{opacity:1,duration:0.75,stagger:0.12},5.55)
+    .to('#invite .line1, #invite .line2, #invite .enter',{opacity:1,duration:0.8,stagger:0.14},5.95)
+    .set(inv,{pointerEvents:'auto'},6.6);
 }
 
 // ---------- render loop ----------
@@ -162,13 +183,14 @@ function tick(){
   requestAnimationFrame(tick);
   if(!cam) return;
   const t=clock.getElapsedTime();
+  const near=Math.min(1,Math.max(0,(cam.position.z-0.09)/0.30));
   for(const sp of smoke){
     const u=sp.userData;
     const p=(u.phase + t*u.speed)%1;
-    sp.position.set(u.drift*p*3 + Math.sin(t*0.6+u.phase*6)*0.02, mouthY+0.02+p*1.05, 0.02+Math.sin(t*0.4+u.phase*5)*0.03);
+    sp.position.set(u.drift*p*3 + Math.sin(t*0.6+u.phase*6)*0.03, mouthY+0.02+p*1.30, 0.02+Math.sin(t*0.4+u.phase*5)*0.05);
     sp.scale.setScalar(u.size*(0.5+p*1.9));
     sp.material.rotation=u.spin*t*0.4;
-    sp.material.opacity=smokeLevel*Math.max(0,(1-p))*0.72*(0.35+0.65*Math.min(1,p*4));
+    sp.material.opacity=near*smokeLevel*Math.max(0,(1-p))*0.95*(0.30+0.70*Math.min(1,p*5));
   }
   cam.lookAt(lookTarget);
   r.render(s,cam);
