@@ -1,31 +1,174 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;background:#050507;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;background:#050507;overflow:hidden}canvas{display:block;width:100vw;height:100vh;touch-action:none}
+#veil{position:fixed;inset:0;background:#f4ece0;opacity:0;pointer-events:none;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;font-family:Georgia,serif;color:#3a2a18}
+#veil .mark{font-size:30px;letter-spacing:.42em}
+#veil .sub{font-size:12px;letter-spacing:.30em;opacity:.65}
+#veil a{color:#8a6a34;font-size:12px;letter-spacing:.18em;text-decoration:none;border-bottom:1px solid #8a6a3455;padding-bottom:3px;margin-top:10px}
+</style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/"}}</script></head>
 <body><canvas id="c"></canvas>
+<div id="veil"><div class="mark">LAMHA</div><div class="sub">لمحة</div><a href="../">ENTER</a></div>
+<script src="./vendor/gsap.min.js"></script>
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
-const W=window.innerWidth||390,H=window.innerHeight||844;
+
+const W=window.innerWidth||390, H=window.innerHeight||844;
 const r=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,preserveDrawingBuffer:true});
-r.setSize(W,H,false); r.setPixelRatio(Math.min(devicePixelRatio||1,2)); r.toneMapping=THREE.ACESFilmicToneMapping; r.toneMappingExposure=1.22;
+r.setSize(W,H,false); r.setPixelRatio(Math.min(devicePixelRatio||1,2));
+r.toneMapping=THREE.ACESFilmicToneMapping; r.toneMappingExposure=1.22;
 const s=new THREE.Scene(); s.background=new THREE.Color(0x050507);
+
+const GOLD=0xd9a441;
+const goldMat=new THREE.MeshPhysicalMaterial({color:GOLD,metalness:1.0,roughness:0.18,clearcoat:0.5,clearcoatRoughness:0.25});
+
+// soft smoke sprite
+function smokeTex(){
+  const S=128,cv=document.createElement('canvas');cv.width=cv.height=S;
+  const x=cv.getContext('2d');
+  const g=x.createRadialGradient(S/2,S/2,0,S/2,S/2,S/2);
+  g.addColorStop(0,'rgba(255,246,232,0.95)');g.addColorStop(0.35,'rgba(240,226,205,0.45)');
+  g.addColorStop(0.72,'rgba(210,196,178,0.12)');g.addColorStop(1,'rgba(200,190,175,0)');
+  x.fillStyle=g;x.fillRect(0,0,S,S);
+  const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; return t;
+}
+function cardTex(){
+  const w=512,h=680,cv=document.createElement('canvas');cv.width=w;cv.height=h;
+  const x=cv.getContext('2d');
+  x.fillStyle='#f6efe3';x.fillRect(0,0,w,h);
+  x.strokeStyle='#c2a063';x.lineWidth=6;x.strokeRect(26,26,w-52,h-52);
+  x.strokeStyle='#c2a06388';x.lineWidth=2;x.strokeRect(46,46,w-92,h-92);
+  x.fillStyle='#3a2a18';x.textAlign='center';
+  x.font='300 46px Georgia';x.fillText('LAMHA',w/2,220);
+  x.font='26px Georgia';x.fillStyle='#8a6a34';x.fillText('لمحة',w/2,272);
+  x.fillStyle='#5a4630';x.font='italic 24px Georgia';x.fillText('You are invited',w/2,400);
+  x.font='16px Georgia';x.fillStyle='#7a6a52';x.fillText('a private evening',w/2,440);
+  const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;
+}
+
+let stopper=null, stopperHome=0, mouthY=0.5, card=null, cam=null, camZ=0;
+const smoke=[]; let smokeGroup=null, smokeLevel=0;
+const state={lift:0};
+
 new RGBELoader().load('hdri.hdr',(hdr)=>{
   const pm=new THREE.PMREMGenerator(r); pm.compileEquirectangularShader();
-  s.environment=pm.fromEquirectangular(hdr).texture; s.environmentIntensity=1.75;
-  hdr.dispose();
+  s.environment=pm.fromEquirectangular(hdr).texture; s.environmentIntensity=1.75; hdr.dispose();
   new GLTFLoader().load('trellis.glb',(g)=>{
     const o=g.scene; o.updateMatrixWorld(true);
     const bb=new THREE.Box3().setFromObject(o); const c=bb.getCenter(new THREE.Vector3()); const sz=bb.getSize(new THREE.Vector3());
     o.position.sub(c); s.add(o);
-    const cam=new THREE.PerspectiveCamera(34,W/H,0.01,60);
-    const d=(sz.x/0.90)/(2*Math.tan(THREE.MathUtils.degToRad(17))*(W/H));
-    cam.position.set(0,0,d); cam.lookAt(0,0,0);
     let mat=null; o.traverse(n=>{ if(n.isMesh&&n.material&&!mat) mat=n.material; });
     if(mat){ mat.metalness=1.0; mat.roughness=0.82; mat.side=THREE.DoubleSide; }
+
+    mouthY=sz.y/2;                 // top of the bottle after centering
+    const bore=0.092;              // mouth bore radius
+    // stopper: gold sphere on a short gold collar, seated in the bore
+    stopper=new THREE.Group();
+    const ball=new THREE.Mesh(new THREE.SphereGeometry(bore*1.05,64,48),goldMat);
+    ball.position.y=bore*0.62;
+    const collar=new THREE.Mesh(new THREE.CylinderGeometry(bore*0.94,bore*1.02,bore*0.95,48),goldMat);
+    collar.position.y=-bore*0.30;
+    stopper.add(ball,collar);
+    stopper.position.set(0,mouthY-bore*0.28,0);
+    stopperHome=stopper.position.y;
+    s.add(stopper);
+
+    cam=new THREE.PerspectiveCamera(34,W/H,0.01,60);
+    const d=(sz.x/0.90)/(2*Math.tan(THREE.MathUtils.degToRad(17))*(W/H));
+    camZ=d; cam.position.set(0,0,d); cam.lookAt(0,0,0);
+
     const k=new THREE.DirectionalLight(0xfff1dd,2.6); k.position.set(1.2,1.7,1.6); s.add(k);
     const rim=new THREE.DirectionalLight(0xffb070,1.9); rim.position.set(-1.3,0.5,-1.7); s.add(rim);
     const fill=new THREE.DirectionalLight(0xffe7c8,0.9); fill.position.set(-0.4,1.0,2.0); s.add(fill);
-    r.render(s,cam); window.__ready=true;
+
+    // smoke
+    smokeGroup=new THREE.Group(); s.add(smokeGroup);
+    const st=smokeTex();
+    for(let i=0;i<26;i++){
+      const m=new THREE.SpriteMaterial({map:st,transparent:true,depthWrite:false,opacity:0});
+      const sp=new THREE.Sprite(m);
+      sp.userData={phase:Math.random(),speed:0.16+Math.random()*0.14,drift:(Math.random()-0.5)*0.09,spin:(Math.random()-0.5)*0.5,size:0.10+Math.random()*0.16};
+      smokeGroup.add(sp); smoke.push(sp);
+    }
+    // invitation card
+    card=new THREE.Mesh(new THREE.PlaneGeometry(0.34,0.45),new THREE.MeshBasicMaterial({map:cardTex(),transparent:true,opacity:0,depthWrite:false}));
+    card.position.set(0,mouthY+0.02,0.001); card.scale.setScalar(0.25); s.add(card);
+
+    r.render(s,cam);
+    window.__ready=true;
   },undefined,e=>{window.__err=String(e);});
 },undefined,e=>{window.__err='hdri '+e;});
+
+// ---------- interaction ----------
+const ray=new THREE.Raycaster(); const ndc=new THREE.Vector2();
+function hitStopper(ev){
+  const rect=r.domElement.getBoundingClientRect();
+  ndc.x=((ev.clientX-rect.left)/rect.width)*2-1;
+  ndc.y=-((ev.clientY-rect.top)/rect.height)*2+1;
+  ray.setFromCamera(ndc,cam);
+  return stopper? ray.intersectObject(stopper,true).length>0 : false;
+}
+let dragging=false, startY=0, baseLift=0;
+r.domElement.addEventListener('pointerdown',ev=>{
+  if(!stopper||window.__opening) return;
+  if(!hitStopper(ev)) return;
+  dragging=true; startY=ev.clientY; baseLift=state.lift; r.domElement.setPointerCapture(ev.pointerId);
+});
+r.domElement.addEventListener('pointermove',ev=>{
+  if(!dragging) return;
+  const dy=(startY-ev.clientY)/(H*0.42);
+  state.lift=Math.max(0,Math.min(1,baseLift+dy));
+  applyLift();
+});
+function endDrag(){
+  if(!dragging) return; dragging=false;
+  if(state.lift<0.5){ gsap.to(state,{lift:0,duration:0.65,ease:'power3.out',onUpdate:applyLift}); }
+  else open();
+}
+r.domElement.addEventListener('pointerup',endDrag);
+r.domElement.addEventListener('pointercancel',endDrag);
+
+function applyLift(){
+  if(!stopper) return;
+  const L=state.lift;
+  stopper.position.y=stopperHome+L*0.20;
+  stopper.rotation.z=L*0.22; stopper.rotation.x=L*0.12;
+}
+
+let tl=null;
+function open(){
+  if(tl) return; window.__opening=true;
+  tl=gsap.timeline({defaults:{ease:'power2.inOut'}});
+  tl.to(state,{lift:1,duration:0.55,onUpdate:applyLift})
+    .to(stopper.position,{y:stopperHome+0.62,duration:1.15,ease:'power2.out'},0.45)
+    .to(stopper.rotation,{z:0.9,x:0.35,duration:1.15,ease:'power2.out'},0.45)
+    .to(stopper.scale,{x:0.001,y:0.001,z:0.001,duration:0.5,ease:'power2.in'},1.15)
+    .to({v:0},{v:1,duration:0.9,onUpdate(){ smokeLevel=this.targets()[0].v; }},0.75)
+    .to(card.material,{opacity:1,duration:0.7},1.5)
+    .to(card.position,{y:mouthY+0.42,duration:2.4,ease:'power2.out'},1.4)
+    .to(card.scale,{x:1,y:1,z:1,duration:2.4,ease:'power2.out'},1.4)
+    .to(card.rotation,{z:-0.03,duration:2.4},1.4)
+    .to(cam.position,{z:camZ*0.42,y:mouthY*0.55,duration:2.6,ease:'power2.in'},2.6)
+    .to({v:0},{v:1,duration:1.2,onUpdate(){ document.getElementById('veil').style.opacity=this.targets()[0].v*0.96; }},4.0);
+}
+
+// ---------- render loop ----------
+const clock=new THREE.Clock();
+function tick(){
+  requestAnimationFrame(tick);
+  if(!cam) return;
+  const t=clock.getElapsedTime();
+  for(const sp of smoke){
+    const u=sp.userData;
+    const p=(u.phase + t*u.speed)%1;
+    sp.position.set(u.drift*p*3 + Math.sin(t*0.6+u.phase*6)*0.02, mouthY+0.02+p*1.05, 0.02+Math.sin(t*0.4+u.phase*5)*0.03);
+    sp.scale.setScalar(u.size*(0.5+p*1.9));
+    sp.material.rotation=u.spin*t*0.4;
+    sp.material.opacity=smokeLevel*Math.max(0,(1-p))*0.55*(0.35+0.65*Math.min(1,p*4));
+  }
+  r.render(s,cam);
+  window.__lift=state.lift;
+}
+tick();
 </script></body></html>
