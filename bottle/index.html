@@ -138,25 +138,40 @@ new RGBELoader().load('hdri.hdr',(hdr)=>{
     const rad=(by,ba)=>prof[((by%NB)+NB)%NB*NA+((ba%NA)+NA)%NA];
     const stonePos=[];
     const byOf=y=>Math.round((y-y0)/(y1-y0)*NB);
-    // collar band: just under the neck where the filigree sits
-    for(let by=byOf(mouthY-0.24); by<=byOf(mouthY-0.06); by+=5){
-      for(let ba=0; ba<NA; ba+=6){
+    const angOf=ba=>(ba+0.5)/NA*2*Math.PI-Math.PI;
+    const baOf=a=>((Math.round((a+Math.PI)/(2*Math.PI)*NA)%NA)+NA)%NA;
+    const yAt=by=>y0+(by+0.5)/NB*(y1-y0);
+    // 1) the collar: two rows of stones riding the widest point of the filigree band
+    let byC=byOf(mouthY-0.20), rC=0;
+    for(let by=byOf(mouthY-0.26); by<=byOf(mouthY-0.08); by++){
+      let m=0; for(let ba=0;ba<NA;ba++) m=Math.max(m,rad(by,ba));
+      if(m>rC){ rC=m; byC=by; }
+    }
+    for(const dy of [0,3]){
+      const by=byC+dy;
+      for(let i=0;i<26;i++){
+        const ba=baOf(i/26*2*Math.PI);
         const r=rad(by,ba); if(r<=0.05||r>0.55) continue;
-        const a=(ba+0.5)/NA*2*Math.PI-Math.PI;
-        const y=y0+(by+0.5)/NB*(y1-y0);
-        stonePos.push({x:Math.cos(a)*(r+0.004), y:y, z:Math.sin(a)*(r+0.004), a:a, s:0.015+Math.random()*0.008, out:1});
+        const a=angOf(ba);
+        stonePos.push({x:Math.cos(a)*(r+0.003), y:yAt(by), z:Math.sin(a)*(r+0.003), a:a, s:0.017+Math.random()*0.007});
       }
     }
-    // facet ridges down the body
-    for(let by=byOf(y0+0.10); by<=byOf(mouthY-0.30); by+=8){
-      let best=0; for(let ba=0;ba<NA;ba++) best=Math.max(best,rad(by,ba));
-      if(best<=0.05) continue;
-      for(let ba=0; ba<NA; ba++){
-        const r=rad(by,ba); if(r<best*0.992) continue;
-        if(rad(by,ba-1)>r||rad(by,ba+1)>r) continue;   // local ridge only
-        const a=(ba+0.5)/NA*2*Math.PI-Math.PI;
-        const y=y0+(by+0.5)/NB*(y1-y0);
-        stonePos.push({x:Math.cos(a)*(r+0.003), y:y, z:Math.sin(a)*(r+0.003), a:a, s:0.012+Math.random()*0.007, out:1});
+    // 2) the facet ridges: find them once at mid body, then run a line of stones down each
+    const byM=byOf(0); let best=0;
+    for(let ba=0;ba<NA;ba++) best=Math.max(best,rad(byM,ba));
+    const ridges=[];
+    for(let ba=0;ba<NA;ba++){
+      const r=rad(byM,ba);
+      if(r<best*0.985) continue;
+      if(rad(byM,ba-1)>r||rad(byM,ba+1)>r) continue;
+      if(ridges.some(x=>Math.abs(x-ba)<4)) continue;
+      ridges.push(ba);
+    }
+    for(const ba of ridges){
+      for(let by=byOf(y0+0.14); by<=byOf(mouthY-0.30); by+=6){
+        const r=rad(by,ba); if(r<=0.05||r>0.55) continue;
+        const a=angOf(ba);
+        stonePos.push({x:Math.cos(a)*(r+0.002), y:yAt(by), z:Math.sin(a)*(r+0.002), a:a, s:0.013+Math.random()*0.006});
       }
     }
     const gemGeo=new THREE.OctahedronGeometry(1,0);
