@@ -89,7 +89,7 @@ new RGBELoader().load('hdri.hdr',(hdr)=>{
     for(let i=0;i<44;i++){
       const m=new THREE.SpriteMaterial({map:st,transparent:true,depthWrite:false,opacity:0});
       const sp=new THREE.Sprite(m);
-      sp.userData={phase:Math.random(),speed:0.16+Math.random()*0.14,drift:(Math.random()-0.5)*0.09,spin:(Math.random()-0.5)*0.5,size:0.10+Math.random()*0.16};
+      sp.userData={phase:Math.random(),speed:0.16+Math.random()*0.14,drift:(Math.random()-0.5)*0.09,spin:(Math.random()-0.5)*0.5,size:0.14+Math.random()*0.18};
       smokeGroup.add(sp); smoke.push(sp);
     }
     // invitation card
@@ -147,12 +147,13 @@ function open(){
     .to(stopper.scale,{x:0.001,y:0.001,z:0.001,duration:0.45,ease:'power2.in'},1.15)
     .to({v:0},{v:1,duration:0.85,onUpdate(){ smokeLevel=this.targets()[0].v; }},0.65)
     .to(card.material,{opacity:1,duration:0.55},1.25)
-    .to(card.position,{y:mouthY+0.13,duration:2.3,ease:'power2.out'},1.15)
-    .to(card.scale,{x:0.86,y:0.86,z:0.86,duration:2.3,ease:'power2.out'},1.15)
+    .to(card.position,{y:mouthY+0.085,duration:2.3,ease:'power2.out'},1.15)
+    .to(card.scale,{x:0.78,y:0.78,z:0.78,duration:2.3,ease:'power2.out'},1.15)
     .to(card.rotation,{z:-0.025,duration:2.3},1.15)
     .to(lookTarget,{y:mouthY*0.62,duration:2.7,ease:'power2.inOut'},2.30)
     .to(cam.position,{z:camZ*0.52,y:mouthY*0.72,duration:2.7,ease:'power2.inOut'},2.30)
-    .to({v:0},{v:1,duration:1.3,onUpdate(){ document.getElementById('veil').style.opacity=this.targets()[0].v*0.96; }},4.30);
+    .to(card.material,{opacity:0,duration:0.7,ease:'power1.in'},4.05)
+    .to({v:0},{v:1,duration:1.3,onUpdate(){ document.getElementById('veil').style.opacity=this.targets()[0].v; }},4.30);
 }
 
 // ---------- render loop ----------
@@ -167,7 +168,7 @@ function tick(){
     sp.position.set(u.drift*p*3 + Math.sin(t*0.6+u.phase*6)*0.02, mouthY+0.02+p*1.05, 0.02+Math.sin(t*0.4+u.phase*5)*0.03);
     sp.scale.setScalar(u.size*(0.5+p*1.9));
     sp.material.rotation=u.spin*t*0.4;
-    sp.material.opacity=smokeLevel*Math.max(0,(1-p))*0.62*(0.35+0.65*Math.min(1,p*4));
+    sp.material.opacity=smokeLevel*Math.max(0,(1-p))*0.72*(0.35+0.65*Math.min(1,p*4));
   }
   cam.lookAt(lookTarget);
   r.render(s,cam);
