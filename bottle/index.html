@@ -111,7 +111,7 @@ new RGBELoader().load('hdri.hdr',(hdr)=>{
       bm.wrapS=mat.map.wrapS; bm.wrapT=mat.map.wrapT; bm.repeat.copy(mat.map.repeat); bm.offset.copy(mat.map.offset); bm.anisotropy=8;
       const be=tl2.load('tex0-baked-emis.png'); be.flipY=false; be.colorSpace=THREE.SRGBColorSpace;
       be.wrapS=bm.wrapS; be.wrapT=bm.wrapT; be.repeat.copy(bm.repeat); be.offset.copy(bm.offset);
-      mat.map=bm; mat.emissiveMap=be; mat.emissive=new THREE.Color(0xffffff); mat.emissiveIntensity=0.45; mat.needsUpdate=true;
+      mat.map=bm; mat.emissiveMap=be; mat.emissive=new THREE.Color(0xffffff); mat.emissiveIntensity=0.55; mat.needsUpdate=true;
     }
 
     mouthY=sz.y/2;                 // top of the bottle after centering
