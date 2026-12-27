@@ -124,11 +124,11 @@ new RGBELoader().load('hdri.hdr',(hdr)=>{
       const b2=new THREE.Box3().setFromObject(so); const c2=b2.getCenter(new THREE.Vector3()); const s2=b2.getSize(new THREE.Vector3());
       so.position.sub(c2);
       let sm=null; so.traverse(n=>{ if(n.isMesh&&n.material&&!sm) sm=n.material; });
-      if(sm){ sm.metalness=0.0; sm.roughness=0.34; sm.envMapIntensity=1.25; sm.side=THREE.DoubleSide; }
-      so.scale.setScalar((0.34*sz.x)/Math.max(s2.x,s2.z));
+      if(sm){ sm.metalness=0.0; sm.roughness=0.45; sm.envMapIntensity=1.5; sm.side=THREE.DoubleSide; }
+      so.scale.setScalar((0.44*sz.x)/Math.max(s2.x,s2.z));
       stopper=new THREE.Group();
       stopper.add(so);
-      stopper.position.set(sz.x*0.015, -sz.y*0.05, sz.z*0.46);
+      stopper.position.set(sz.x*0.015, -sz.y*0.05, sz.z*0.62);
       s.add(stopper);
       stopperHome=stopper.position.y; mouthY=stopper.position.y;
       buildScene();
