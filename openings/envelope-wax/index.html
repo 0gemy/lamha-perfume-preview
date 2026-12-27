@@ -105,7 +105,7 @@ new RGBELoader().load('hdri.hdr',(hdr)=>{
     const bb=new THREE.Box3().setFromObject(o); const c=bb.getCenter(new THREE.Vector3()); const sz=bb.getSize(new THREE.Vector3());
     o.position.sub(c);
     let mat=null; o.traverse(n=>{ if(n.isMesh&&n.material&&!mat) mat=n.material; });
-    if(mat){ mat.metalness=1.0; mat.roughness=0.82; mat.side=THREE.DoubleSide;
+    if(mat){ mat.metalness=0.05; mat.roughness=0.62; mat.side=THREE.DoubleSide; mat.envMapIntensity=1.1;
     }
 
     mouthY=sz.y/2;
