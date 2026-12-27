@@ -105,25 +105,38 @@ new RGBELoader().load('hdri.hdr',(hdr)=>{
     const bb=new THREE.Box3().setFromObject(o); const c=bb.getCenter(new THREE.Vector3()); const sz=bb.getSize(new THREE.Vector3());
     o.position.sub(c);
     let mat=null; o.traverse(n=>{ if(n.isMesh&&n.material&&!mat) mat=n.material; });
-    if(mat){ mat.metalness=0.05; mat.roughness=0.62; mat.side=THREE.DoubleSide; mat.envMapIntensity=1.1;
-    }
-
-    mouthY=sz.y/2;
-    // the object itself is the moving part: a group so the whole envelope can lift and tilt
-    stopper=new THREE.Group();
-    stopper.add(o);
-    s.add(stopper);
-    stopperHome=0;
+    if(mat){ mat.metalness=0.02; mat.roughness=0.66; mat.side=THREE.DoubleSide; mat.envMapIntensity=1.1; }
+    s.add(o);
 
     cam=new THREE.PerspectiveCamera(34,W/H,0.01,60);
     const halfTan=Math.tan(THREE.MathUtils.degToRad(17));
-    const dFitY=(sz.y/0.44)/(2*halfTan);                 // bottle ~44% of the page height
-    const dFitX=(sz.x/0.80)/(2*halfTan*(W/H));           // never wider than 80% of the page
+    const dFitY=(sz.y/0.42)/(2*halfTan);
+    const dFitX=(sz.x/0.86)/(2*halfTan*(W/H));
     const d=Math.max(dFitY,dFitX);
     camZ=d; cam.position.set(0,0,d); cam.lookAt(0,0,0);
 
     const k=new THREE.DirectionalLight(0xfff1dd,2.6); k.position.set(1.2,1.7,1.6); s.add(k);
     const rim=new THREE.DirectionalLight(0xffb070,1.9); rim.position.set(-1.3,0.5,-1.7); s.add(rim);
+    const fill=new THREE.DirectionalLight(0xffe7c8,0.9); fill.position.set(-0.4,1.0,2.0); s.add(fill);
+
+    new GLTFLoader().load('envelope-wax.glb',(g2)=>{
+      const so=g2.scene; so.updateMatrixWorld(true);
+      const b2=new THREE.Box3().setFromObject(so); const c2=b2.getCenter(new THREE.Vector3()); const s2=b2.getSize(new THREE.Vector3());
+      so.position.sub(c2);
+      let sm=null; so.traverse(n=>{ if(n.isMesh&&n.material&&!sm) sm=n.material; });
+      if(sm){ sm.metalness=0.0; sm.roughness=0.34; sm.envMapIntensity=1.25; sm.side=THREE.DoubleSide; }
+      so.scale.setScalar((0.34*sz.x)/Math.max(s2.x,s2.z));
+      stopper=new THREE.Group();
+      stopper.add(so);
+      stopper.position.set(sz.x*0.015, -sz.y*0.05, sz.z*0.46);
+      s.add(stopper);
+      stopperHome=stopper.position.y; mouthY=stopper.position.y;
+      buildScene();
+    },undefined,e=>{ window.__err='seal '+e; stopper=new THREE.Group(); s.add(stopper); buildScene(); });
+  },undefined,e=>{window.__err=String(e);});
+},undefined,e=>{window.__err='hdri '+e;});
+
+function buildScene(){
     const fill=new THREE.DirectionalLight(0xffe7c8,0.9); fill.position.set(-0.4,1.0,2.0); s.add(fill);
 
     // smoke
@@ -169,8 +182,7 @@ new RGBELoader().load('hdri.hdr',(hdr)=>{
     card.position.set(0,mouthY-0.06,0.02); card.scale.setScalar(0.16); s.add(card);
 
     r.render(s,cam);
-  },undefined,e=>{window.__err=String(e);});
-},undefined,e=>{window.__err='hdri '+e;});
+}
 
 // ---------- interaction ----------
 const ray=new THREE.Raycaster(); const ndc=new THREE.Vector2();
