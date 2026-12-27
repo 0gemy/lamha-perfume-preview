@@ -100,7 +100,7 @@ const lookTarget=new THREE.Vector3(0,0,0);
 new RGBELoader().load('hdri.hdr',(hdr)=>{
   const pm=new THREE.PMREMGenerator(r); pm.compileEquirectangularShader();
   s.environment=pm.fromEquirectangular(hdr).texture; s.environmentIntensity=1.75; hdr.dispose();
-  new GLTFLoader().load('envelope-body.glb',(g)=>{
+  new GLTFLoader().load('envelope-body.glb?v=3',(g)=>{
     const o=g.scene; o.updateMatrixWorld(true);
     const bb=new THREE.Box3().setFromObject(o); const c=bb.getCenter(new THREE.Vector3()); const sz=bb.getSize(new THREE.Vector3());
     o.position.sub(c);
@@ -119,7 +119,7 @@ new RGBELoader().load('hdri.hdr',(hdr)=>{
     const rim=new THREE.DirectionalLight(0xffb070,1.9); rim.position.set(-1.3,0.5,-1.7); s.add(rim);
     const fill=new THREE.DirectionalLight(0xffe7c8,0.9); fill.position.set(-0.4,1.0,2.0); s.add(fill);
 
-    new GLTFLoader().load('envelope-wax.glb',(g2)=>{
+    new GLTFLoader().load('envelope-wax.glb?v=3',(g2)=>{
       const so=g2.scene; so.updateMatrixWorld(true);
       const b2=new THREE.Box3().setFromObject(so); const c2=b2.getCenter(new THREE.Vector3()); const s2=b2.getSize(new THREE.Vector3());
       so.position.sub(c2);
