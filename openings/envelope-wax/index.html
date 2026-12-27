@@ -10,9 +10,11 @@
 #invite .line2{font-size:11px;letter-spacing:.30em;color:#7a6a52;text-transform:uppercase}
 #invite .enter{margin-top:22px;color:#8a6a34;font-size:12px;letter-spacing:.22em;text-decoration:none;border-bottom:1px solid #8a6a3455;padding-bottom:3px}
 #invite .mark,#invite .ar,#invite .line1,#invite .line2,#invite .enter,#invite .rule{opacity:0}
+#hint{position:fixed;left:0;right:0;bottom:46px;text-align:center;font-family:Georgia,serif;font-size:12px;letter-spacing:.22em;color:#efdcc2;opacity:0;pointer-events:none}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/"}}</script></head>
 <body><canvas id="c"></canvas>
+<div id="hint">اسحب الختم</div>
 <div id="invite">
   <div class="frame">
     <div class="rule"></div>
@@ -111,7 +113,7 @@ new RGBELoader().load('hdri.hdr',(hdr)=>{
     cam=new THREE.PerspectiveCamera(34,W/H,0.01,60);
     const halfTan=Math.tan(THREE.MathUtils.degToRad(17));
     const dFitY=(sz.y/0.42)/(2*halfTan);
-    const dFitX=(sz.x/0.86)/(2*halfTan*(W/H));
+    const dFitX=(sz.x/0.82)/(2*halfTan*(W/H));
     const d=Math.max(dFitY,dFitX);
     camZ=d; cam.position.set(0,0,d); cam.lookAt(0,0,0);
 
@@ -125,7 +127,7 @@ new RGBELoader().load('hdri.hdr',(hdr)=>{
       so.position.sub(c2);
       let sm=null; so.traverse(n=>{ if(n.isMesh&&n.material&&!sm) sm=n.material; });
       if(sm){ sm.metalness=0.0; sm.roughness=0.45; sm.envMapIntensity=1.5; sm.side=THREE.DoubleSide; }
-      so.scale.setScalar((0.44*sz.x)/Math.max(s2.x,s2.z));
+      so.scale.setScalar((0.47*sz.x)/Math.max(s2.x,s2.z));
       stopper=new THREE.Group();
       stopper.add(so);
       stopper.position.set(sz.x*0.015, -sz.y*0.05, sz.z*0.62);
@@ -153,7 +155,7 @@ function buildScene(){
         rad:0.02+Math.random()*(collar?0.18:0.08),
         spread:(collar?0.05:0.24)+Math.random()*(collar?0.18:0.50),
         spin:(Math.random()-0.5)*0.9,
-        size:(collar?0.11:0.09)+Math.random()*(collar?0.13:0.17),
+        size:((collar?0.11:0.09)+Math.random()*(collar?0.13:0.17))*0.6,
         z:collar?0.42+Math.random()*0.22:(front?0.30+Math.random()*0.40:-0.10+Math.random()*0.22),
         rise:(collar?0.18:0.45)+Math.random()*(collar?0.22:0.32),
         op:collar?0.40:(front?0.24:0.42)};
@@ -170,7 +172,7 @@ function buildScene(){
       sp.userData={card:true, phase:Math.random(), speed:0.06+Math.random()*0.10,
         dx:(Math.random()-0.5)*1.05, dy:Math.random()*0.60, dz:Math.random(),
         spin:(Math.random()-0.5)*0.8,
-        size:0.045+Math.random()*0.075, op:0.38+Math.random()*0.14};
+        size:(0.045+Math.random()*0.075)*0.7, op:0.38+Math.random()*0.14};
       smokeGroup.add(sp); smoke.push(sp);
     }
     // faint warm halo behind the card
@@ -182,6 +184,7 @@ function buildScene(){
     card.position.set(0,mouthY-0.06,0.02); card.scale.setScalar(0.16); s.add(card);
 
     r.render(s,cam);
+    gsap.to('#hint',{opacity:0.55,duration:1.2,delay:2.0});
 }
 
 // ---------- interaction ----------
@@ -197,6 +200,7 @@ let dragging=false, startY=0, baseLift=0;
 r.domElement.addEventListener('pointerdown',ev=>{
   if(!stopper||window.__opening) return;
   if(!hitStopper(ev)) return;
+  gsap.to('#hint',{opacity:0,duration:0.35});
   dragging=true; startY=ev.clientY; baseLift=state.lift; r.domElement.setPointerCapture(ev.pointerId);
 });
 r.domElement.addEventListener('pointermove',ev=>{
