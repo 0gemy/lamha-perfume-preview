@@ -150,7 +150,7 @@ const lookTarget=new THREE.Vector3(0,0,0);
 new RGBELoader().load('hdri.hdr',(hdr)=>{
   const pm=new THREE.PMREMGenerator(r); pm.compileEquirectangularShader();
   s.environment=pm.fromEquirectangular(hdr).texture; s.environmentIntensity=1.75; hdr.dispose();
-  new GLTFLoader().load('book-cover.glb?v=4',(g)=>{
+  new GLTFLoader().load('book-cover.glb?v=5',(g)=>{
     const o=g.scene;
     // this mesh is a closed book lying flat, cover facing +y: stand it up so the
     // cover faces the camera, or the first frame reads as a black slab edge
@@ -161,7 +161,8 @@ new RGBELoader().load('hdri.hdr',(hdr)=>{
     if(mat){ mat.metalness=0.55; mat.roughness=0.42; mat.side=THREE.DoubleSide; mat.envMapIntensity=1.25; }
     // the box itself is the moving part: it lifts off the card that waits underneath
     stopper=new THREE.Group();
-    const tilt=new THREE.Group(); tilt.rotation.x=-0.30; tilt.add(o); stopper.add(tilt);
+    const spin=new THREE.Group(); spin.rotation.z=Math.PI/2; spin.add(o);
+    const tilt=new THREE.Group(); tilt.rotation.x=-0.30; tilt.add(spin); stopper.add(tilt);
     stopper.position.set(0,0,0);
     s.add(stopper);
     stopperHome=0; mouthY=sz.y*0.42;
