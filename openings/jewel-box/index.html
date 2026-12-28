@@ -1,0 +1,338 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;background:#2a0c12;overflow:hidden}canvas{display:block;width:100vw;height:100vh;touch-action:none}
+#invite{position:fixed;inset:0;background:#f6efe3;opacity:0;pointer-events:none;display:flex;align-items:center;justify-content:center;font-family:Georgia,serif;color:#3a2a18}
+#invite .frame{position:absolute;inset:18px;border:1px solid #c2a063;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+#invite .frame:before{content:"";position:absolute;inset:8px;border:1px solid rgba(194,160,99,.42)}
+#invite .rule{width:64px;height:1px;background:#c2a063}
+#invite .mark{font-size:30px;letter-spacing:.42em;text-indent:.42em}
+#invite .ar{font-size:19px;color:#8a6a34;letter-spacing:.12em}
+#invite .line1{font-style:italic;font-size:19px;color:#5a4630;margin-top:10px}
+#invite .line2{font-size:11px;letter-spacing:.30em;color:#7a6a52;text-transform:uppercase}
+#invite .enter{margin-top:22px;color:#8a6a34;font-size:12px;letter-spacing:.22em;text-decoration:none;border-bottom:1px solid #8a6a3455;padding-bottom:3px}
+#invite .mark,#invite .ar,#invite .line1,#invite .line2,#invite .enter,#invite .rule{opacity:0}
+#fb{position:fixed;inset:0;z-index:5;background:#2a0c12;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+#fb[hidden]{display:none}
+#fb img{width:78%;max-width:520px;height:auto;display:block;border-radius:6px}
+#fb .fbline{font-family:Georgia,serif;font-size:12px;letter-spacing:.22em;color:#efdcc2}
+#hint{position:fixed;left:0;right:0;bottom:46px;text-align:center;font-family:Georgia,serif;font-size:12px;letter-spacing:.22em;color:#efdcc2;opacity:0;pointer-events:none}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/"}}</script></head>
+<body><canvas id="c"></canvas>
+<div id="hint">اسحب الصندوق</div>
+<div id="fb" hidden>
+  <img src="still.webp" alt="">
+  <div class="fbline">اسحب الصندوق</div>
+</div>
+<div id="invite">
+  <div class="frame">
+    <div class="rule"></div>
+    <div class="mark">LAMHA</div>
+    <div class="ar">لمحة</div>
+    <div class="rule"></div>
+    <div class="line1">You are invited</div>
+    <div class="line2">a private evening</div>
+    <a class="enter" href="../">ENTER</a>
+  </div>
+</div>
+<script>
+  // A guest must never sit on an empty screen: if the 3D scene has not drawn a frame,
+  // show the still of the object and let a tap carry on to the invitation. The scene
+  // gets the longer wait once the module has started - it still has meshes to fetch.
+  window.__lamha3dReady = false;
+  window.__lamha3dBoot = false;
+  function lamhaShowFallback() {
+    if (window.__lamha3dReady) return;
+    var fb = document.getElementById('fb');
+    if (!fb) return;
+    fb.hidden = false;
+    var c = document.getElementById('c');
+    if (c) c.style.display = 'none';
+    var hint = document.getElementById('hint');
+    if (hint) hint.style.display = 'none';
+  }
+  setTimeout(function () {
+    if (window.__lamha3dReady || window.__lamha3dBoot) return;
+    lamhaShowFallback();
+  }, 2600);
+  setTimeout(function () {
+    if (window.__lamha3dReady) return;
+    lamhaShowFallback();
+  }, 11000);
+  document.addEventListener('DOMContentLoaded', function () {
+    var fb = document.getElementById('fb');
+    if (!fb) return;
+    fb.addEventListener('click', function () {
+      try { parent.postMessage({ type: 'lamha:opening-opened' }, location.origin); } catch (e) {}
+      var inv = document.getElementById('invite');
+      if (inv) { inv.style.opacity = '1'; inv.style.pointerEvents = 'auto'; }
+    });
+  });
+</script>
+<script src="./vendor/gsap.min.js"></script>
+<script type="module">
+window.__lamha3dBoot=true;
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+
+const W=window.innerWidth||390, H=window.innerHeight||844;
+// the page must keep wall-clock time on a slow device: a phone at 5 fps still opens
+// in six seconds, not in a minute
+gsap.ticker.lagSmoothing(0);
+const EMBED=new URLSearchParams(location.search).has('embed');
+if(EMBED){ const iv=document.getElementById('invite'); if(iv) iv.remove(); }
+const r=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,preserveDrawingBuffer:true});
+r.setSize(W,H,false); r.setPixelRatio(Math.min(devicePixelRatio||1,2));
+r.toneMapping=THREE.ACESFilmicToneMapping; r.toneMappingExposure=1.22;
+const s=new THREE.Scene();
+(function(){
+  const cv=document.createElement('canvas'); cv.width=96; cv.height=320;
+  const g=cv.getContext('2d');
+  const lg=g.createLinearGradient(0,0,0,320);
+  lg.addColorStop(0,'#6b2a2f'); lg.addColorStop(0.30,'#5e2028'); lg.addColorStop(0.58,'#42141c'); lg.addColorStop(0.82,'#2a0c12'); lg.addColorStop(1,'#1a070b');
+  g.fillStyle=lg; g.fillRect(0,0,96,320);
+  const rg=g.createRadialGradient(48,150,6,48,150,170);
+  rg.addColorStop(0,'rgba(232,196,168,0.30)'); rg.addColorStop(0.5,'rgba(150,64,42,0.20)'); rg.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle=rg; g.fillRect(0,0,96,320);
+  const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; s.background=t;
+})();
+
+const GOLD=0xd9a441;
+const goldMat=new THREE.MeshPhysicalMaterial({color:GOLD,metalness:1.0,roughness:0.18,clearcoat:0.5,clearcoatRoughness:0.25});
+
+// soft smoke sprite
+function noise2D(){
+  const G=8, grid=new Float32Array((G+1)*(G+1));
+  for(let i=0;i<grid.length;i++) grid[i]=Math.random();
+  const g=(a,b)=>grid[Math.min(G,Math.max(0,b))*(G+1)+Math.min(G,Math.max(0,a))];
+  return (u,v)=>{
+    const x=u*G,y=v*G,x0=Math.floor(x),y0=Math.floor(y);
+    const fx=x-x0, fy=y-y0, sx=fx*fx*(3-2*fx), sy=fy*fy*(3-2*fy);
+    const n00=g(x0,y0),n10=g(x0+1,y0),n01=g(x0,y0+1),n11=g(x0+1,y0+1);
+    return (n00*(1-sx)+n10*sx)*(1-sy)+(n01*(1-sx)+n11*sx)*sy;
+  };
+}
+function smokeTex(){
+  const S=256,cv=document.createElement('canvas');cv.width=cv.height=S;
+  const x=cv.getContext('2d'); const img=x.createImageData(S,S);
+  const n1=noise2D(), n2=noise2D(), n3=noise2D();
+  for(let j=0;j<S;j++) for(let i=0;i<S;i++){
+    const u=i/S, v=j/S, dx=u-0.5, dy=v-0.5;
+    const d=Math.min(1,Math.sqrt(dx*dx+dy*dy)*2);
+    let fall=1-d; fall=fall*fall;
+    const n=0.50*n1(u*1.4,v*1.4)+0.30*n2(u*2.9,v*2.9)+0.20*n3(u*5.7,v*5.7);
+    let a=fall*(0.10+1.25*n); a=Math.min(1,Math.max(0,a*1.15));
+    const k=(j*S+i)*4;
+    img.data[k]=255; img.data[k+1]=249; img.data[k+2]=240; img.data[k+3]=Math.round(a*255);
+  }
+  x.putImageData(img,0,0);
+  const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; return t;
+}
+function cardTex(){
+  const w=512,h=680,cv=document.createElement('canvas');cv.width=w;cv.height=h;
+  const x=cv.getContext('2d');
+  x.fillStyle='#f6efe3';x.fillRect(0,0,w,h);
+  x.strokeStyle='#c2a063';x.lineWidth=6;x.strokeRect(26,26,w-52,h-52);
+  x.strokeStyle='#c2a06388';x.lineWidth=2;x.strokeRect(46,46,w-92,h-92);
+  x.fillStyle='#3a2a18';x.textAlign='center';
+  x.font='300 46px Georgia';x.fillText('LAMHA',w/2,220);
+  x.font='26px Georgia';x.fillStyle='#8a6a34';x.fillText('لمحة',w/2,272);
+  x.fillStyle='#5a4630';x.font='italic 24px Georgia';x.fillText('You are invited',w/2,400);
+  x.font='16px Georgia';x.fillStyle='#7a6a52';x.fillText('a private evening',w/2,440);
+  const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;
+}
+
+let stopper=null, stopperHome=0, mouthY=0.5, card=null, cam=null, camZ=0;
+const smoke=[]; let smokeGroup=null, smokeLevel=0, glow=null;
+const state={lift:0};
+const lookTarget=new THREE.Vector3(0,0,0);
+
+new RGBELoader().load('hdri.hdr',(hdr)=>{
+  const pm=new THREE.PMREMGenerator(r); pm.compileEquirectangularShader();
+  s.environment=pm.fromEquirectangular(hdr).texture; s.environmentIntensity=1.75; hdr.dispose();
+  new GLTFLoader().load('jewel-box.glb?v=1',(g)=>{
+    const o=g.scene; o.updateMatrixWorld(true);
+    const bb=new THREE.Box3().setFromObject(o); const c=bb.getCenter(new THREE.Vector3()); const sz=bb.getSize(new THREE.Vector3());
+    o.position.sub(c);
+    let mat=null; o.traverse(n=>{ if(n.isMesh&&n.material&&!mat) mat=n.material; });
+    if(mat){ mat.metalness=0.55; mat.roughness=0.42; mat.side=THREE.DoubleSide; mat.envMapIntensity=1.25; }
+    // the box itself is the moving part: it lifts off the card that waits underneath
+    stopper=new THREE.Group();
+    stopper.add(o);
+    stopper.position.set(0,0,0);
+    s.add(stopper);
+    stopperHome=0; mouthY=sz.y*0.42;
+
+    cam=new THREE.PerspectiveCamera(34,W/H,0.01,60);
+    const halfTan=Math.tan(THREE.MathUtils.degToRad(17));
+    const dFitY=(sz.y/0.44)/(2*halfTan);
+    const dFitX=(sz.x/0.82)/(2*halfTan*(W/H));
+    const d=Math.max(dFitY,dFitX);
+    camZ=d; cam.position.set(0,0,d); cam.lookAt(0,0,0);
+
+    const k=new THREE.DirectionalLight(0xfff1dd,2.6); k.position.set(1.2,1.7,1.6); s.add(k);
+    const rim=new THREE.DirectionalLight(0xffb070,1.9); rim.position.set(-1.3,0.5,-1.7); s.add(rim);
+    const fill=new THREE.DirectionalLight(0xffe7c8,0.9); fill.position.set(-0.4,1.0,2.0); s.add(fill);
+
+    buildScene();
+  },undefined,e=>{window.__err=String(e);});
+},undefined,e=>{window.__err='hdri '+e;});
+
+function buildScene(){
+    const fill=new THREE.DirectionalLight(0xffe7c8,0.9); fill.position.set(-0.4,1.0,2.0); s.add(fill);
+
+    // smoke
+    smokeGroup=new THREE.Group(); s.add(smokeGroup);
+    const st=smokeTex();
+    function puff(front,collar){
+      const m=new THREE.SpriteMaterial({map:st,transparent:true,depthWrite:false,opacity:0});
+      const bl=0.10+Math.random()*0.90;
+      const g0=collar?[0.62,0.60,0.58]:[0.80,0.78,0.75], b0=[0.46,0.60,0.98];
+      m.color.setRGB(g0[0]+(b0[0]-g0[0])*bl, g0[1]+(b0[1]-g0[1])*bl, g0[2]+(b0[2]-g0[2])*bl);
+      const sp=new THREE.Sprite(m);
+      sp.userData={phase:Math.random(),speed:(collar?0.07:0.10)+Math.random()*0.17,
+        ang:Math.random()*Math.PI*2,
+        rad:0.02+Math.random()*(collar?0.18:0.08),
+        spread:(collar?0.05:0.24)+Math.random()*(collar?0.18:0.50),
+        spin:(Math.random()-0.5)*0.9,
+        size:((collar?0.11:0.09)+Math.random()*(collar?0.13:0.17))*0.6,
+        z:collar?0.42+Math.random()*0.22:(front?0.30+Math.random()*0.40:-0.10+Math.random()*0.22),
+        rise:(collar?0.18:0.45)+Math.random()*(collar?0.22:0.32),
+        op:collar?0.40:(front?0.24:0.42)};
+      smokeGroup.add(sp); smoke.push(sp);
+    }
+    for(let i=0;i<330;i++) puff(i%4===0,false);
+    for(let i=0;i<44;i++) puff(true,true);
+    // smoke that rides with the card, so its lower edge stays inside the plume at any camera distance
+    for(let i=0;i<38;i++){
+      const m=new THREE.SpriteMaterial({map:st,transparent:true,depthWrite:false,opacity:0});
+      const bl2=0.10+Math.random()*0.85;
+      m.color.setRGB(0.62+(0.46-0.62)*bl2, 0.60+(0.60-0.60)*bl2, 0.58+(0.98-0.58)*bl2);
+      const sp=new THREE.Sprite(m);
+      sp.userData={card:true, phase:Math.random(), speed:0.06+Math.random()*0.10,
+        dx:(Math.random()-0.5)*1.05, dy:Math.random()*0.60, dz:Math.random(),
+        spin:(Math.random()-0.5)*0.8,
+        size:(0.045+Math.random()*0.075)*0.7, op:0.38+Math.random()*0.14};
+      smokeGroup.add(sp); smoke.push(sp);
+    }
+    // faint warm halo behind the card
+    glow=new THREE.Sprite(new THREE.SpriteMaterial({map:st,transparent:true,depthWrite:false,opacity:0,blending:THREE.AdditiveBlending}));
+    glow.material.color.setRGB(1.0,0.78,0.52); glow.scale.setScalar(1.15); glow.position.set(0,mouthY+0.02,0.18);
+    s.add(glow);
+    // invitation card
+    card=new THREE.Mesh(new THREE.PlaneGeometry(0.30,0.40),new THREE.MeshBasicMaterial({map:cardTex(),transparent:true,opacity:0,depthWrite:false}));
+    card.position.set(0,mouthY-0.06,0.02); card.scale.setScalar(0.16); s.add(card);
+
+    r.render(s,cam);
+    window.__lamha3dReady=true;
+    { const fb=document.getElementById('fb'); if(fb) fb.hidden=true; const c=document.getElementById('c'); if(c) c.style.display=''; }
+    gsap.to('#hint',{opacity:0.55,duration:1.2,delay:2.0});
+}
+
+// ---------- interaction ----------
+const ray=new THREE.Raycaster(); const ndc=new THREE.Vector2();
+function hitStopper(ev){
+  const rect=r.domElement.getBoundingClientRect();
+  ndc.x=((ev.clientX-rect.left)/rect.width)*2-1;
+  ndc.y=-((ev.clientY-rect.top)/rect.height)*2+1;
+  ray.setFromCamera(ndc,cam);
+  return stopper? ray.intersectObject(stopper,true).length>0 : false;
+}
+let dragging=false, startY=0, baseLift=0;
+r.domElement.addEventListener('pointerdown',ev=>{
+  if(!stopper||window.__opening) return;
+  if(!hitStopper(ev)) return;
+  gsap.to('#hint',{opacity:0,duration:0.35});
+  dragging=true; startY=ev.clientY; baseLift=state.lift; r.domElement.setPointerCapture(ev.pointerId);
+});
+r.domElement.addEventListener('pointermove',ev=>{
+  if(!dragging) return;
+  const dy=(startY-ev.clientY)/(H*0.12);
+  state.lift=Math.max(0,Math.min(1,baseLift+dy));
+  applyLift();
+});
+function endDrag(){
+  if(!dragging) return; dragging=false;
+  if(state.lift<0.5){ gsap.to(state,{lift:0,duration:0.65,ease:'power3.out',onUpdate:applyLift}); }
+  else open();
+}
+r.domElement.addEventListener('pointerup',endDrag);
+r.domElement.addEventListener('pointercancel',endDrag);
+
+function applyLift(){
+  if(!stopper) return;
+  const L=state.lift;
+  stopper.position.y=stopperHome+L*0.16;
+  stopper.rotation.z=L*0.05; stopper.rotation.x=-L*0.28;
+}
+
+let tl=null;
+function open(){
+  if(tl) return; window.__opening=true;
+  const inv=document.getElementById('invite');
+  tl=gsap.timeline({defaults:{ease:'power2.inOut'}});
+  tl.to(state,{lift:1,duration:0.50,onUpdate:applyLift})
+    .to(stopper.position,{y:stopperHome+0.30,duration:1.05,ease:'power2.out'},0.40)
+    .to(stopper.rotation,{z:0.10,x:-0.55,duration:1.05,ease:'power2.out'},0.40)
+    .to(stopper.scale,{x:0.001,y:0.001,z:0.001,duration:0.45,ease:'power2.in'},1.15)
+    .to({v:0},{v:1,duration:0.75,onUpdate(){ smokeLevel=this.targets()[0].v; }},0.18)
+    .to(card.material,{opacity:1,duration:0.55},1.15)
+    .to(card.position,{y:mouthY+0.015,z:0.40,duration:2.2,ease:'power2.out'},1.05)
+    .to(card.scale,{x:0.85,y:0.85,z:0.85,duration:2.2,ease:'power2.out'},1.05)
+    .to(card.rotation,{z:-0.02,duration:2.2},1.05)
+    // camera moves in until the card fills the frame, then inside it
+    .to(lookTarget,{y:card.position.y,duration:2.9,ease:'power2.inOut'},2.45)
+    .to(cam.position,{z:0.425,y:mouthY+0.02,duration:2.15,ease:'power2.in'},2.45)
+    .to(card.material,{opacity:0,duration:0.32,ease:'power1.in'},4.60);
+  if(EMBED){
+    // inside the invitation the page hands over to the invitation copy instead of
+    // showing its own card: tell the parent the guest has opened it
+    tl.call(()=>{ try{ parent.postMessage({type:'lamha:opening-opened'}, location.origin); }catch(e){} },null,4.62);
+  } else {
+    const inv=document.getElementById('invite');
+    tl.to(inv,{opacity:1,duration:0.34,ease:'power1.inOut'},4.72)
+      .to('#invite .rule, #invite .mark, #invite .ar',{opacity:1,duration:0.50,stagger:0.07},4.78)
+      .to('#invite .line1, #invite .line2, #invite .enter',{opacity:1,duration:0.55,stagger:0.08},5.10)
+      .set(inv,{pointerEvents:'auto'},5.8);
+  }
+}
+
+
+// ---------- render loop ----------
+const clock=new THREE.Clock();
+function tick(){
+  requestAnimationFrame(tick);
+  if(!cam) return;
+  const t=clock.getElapsedTime();
+  const near=Math.min(1,Math.max(0,(cam.position.z-0.30)/0.45));
+  let maxOp=0;
+  const cw=card?0.30*card.scale.x:0, chh=card?0.40*card.scale.y:0;
+  for(const sp of smoke){
+    const u=sp.userData;
+    const p=(u.phase + t*u.speed)%1;
+    if(u.card && card){
+      sp.position.set(u.dx*cw*0.75+Math.sin(t*0.55+u.phase*8)*0.012,
+        card.position.y-chh*0.5+u.dy*chh*0.62+Math.sin(t*0.4+u.phase*5)*0.01,
+        card.position.z+0.035+u.dz*0.16);
+      sp.scale.setScalar(u.size*(0.85+0.45*Math.sin(t*0.7+u.phase*6)));
+      sp.material.rotation=u.spin*t*0.5;
+      sp.material.opacity=near*smokeLevel*u.op*(0.55+0.45*Math.sin(t*0.9+u.phase*11));
+      continue;
+    }
+    const wob=Math.sin(t*0.45+u.phase*7);
+    const h=Math.sin(Math.PI*Math.min(1,p*1.12));
+    const rr=u.rad+u.spread*Math.pow(p,0.85);
+    sp.position.set(Math.cos(u.ang)*rr+wob*0.06, mouthY+0.02+u.rise*h-0.58*p*p, u.z+Math.sin(t*0.30+u.phase*5)*0.04);
+    sp.scale.setScalar(u.size*(0.70+p*1.15));
+    sp.material.rotation=u.spin*t*0.35+u.phase*6;
+    const fade=Math.min(1,p*5)*(1-Math.max(0,(p-0.62)/0.38)*0.90);
+    const op=near*smokeLevel*fade*u.op;
+    sp.material.opacity=op; if(op>maxOp) maxOp=op;
+  }
+  if(glow){ glow.material.opacity=near*smokeLevel*0.13; }
+  cam.lookAt(lookTarget);
+  r.render(s,cam);
+  window.__lift=state.lift;
+}
+tick();
+</script></body></html>

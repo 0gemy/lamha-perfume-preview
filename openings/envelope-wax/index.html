@@ -10,11 +10,19 @@
 #invite .line2{font-size:11px;letter-spacing:.30em;color:#7a6a52;text-transform:uppercase}
 #invite .enter{margin-top:22px;color:#8a6a34;font-size:12px;letter-spacing:.22em;text-decoration:none;border-bottom:1px solid #8a6a3455;padding-bottom:3px}
 #invite .mark,#invite .ar,#invite .line1,#invite .line2,#invite .enter,#invite .rule{opacity:0}
+#fb{position:fixed;inset:0;z-index:5;background:#2a0c12;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+#fb[hidden]{display:none}
+#fb img{width:78%;max-width:520px;height:auto;display:block;border-radius:6px}
+#fb .fbline{font-family:Georgia,serif;font-size:12px;letter-spacing:.22em;color:#efdcc2}
 #hint{position:fixed;left:0;right:0;bottom:46px;text-align:center;font-family:Georgia,serif;font-size:12px;letter-spacing:.22em;color:#efdcc2;opacity:0;pointer-events:none}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/"}}</script></head>
 <body><canvas id="c"></canvas>
 <div id="hint">اسحب الختم</div>
+<div id="fb" hidden>
+  <img src="still.webp" alt="">
+  <div class="fbline">اسحب الختم</div>
+</div>
 <div id="invite">
   <div class="frame">
     <div class="rule"></div>
@@ -26,8 +34,43 @@
     <a class="enter" href="../">ENTER</a>
   </div>
 </div>
+<script>
+  // A guest must never sit on an empty screen: if the 3D scene has not drawn a frame,
+  // show the still of the object and let a tap carry on to the invitation. The scene
+  // gets the longer wait once the module has started - it still has meshes to fetch.
+  window.__lamha3dReady = false;
+  window.__lamha3dBoot = false;
+  function lamhaShowFallback() {
+    if (window.__lamha3dReady) return;
+    var fb = document.getElementById('fb');
+    if (!fb) return;
+    fb.hidden = false;
+    var c = document.getElementById('c');
+    if (c) c.style.display = 'none';
+    var hint = document.getElementById('hint');
+    if (hint) hint.style.display = 'none';
+  }
+  setTimeout(function () {
+    if (window.__lamha3dReady || window.__lamha3dBoot) return;
+    lamhaShowFallback();
+  }, 2600);
+  setTimeout(function () {
+    if (window.__lamha3dReady) return;
+    lamhaShowFallback();
+  }, 11000);
+  document.addEventListener('DOMContentLoaded', function () {
+    var fb = document.getElementById('fb');
+    if (!fb) return;
+    fb.addEventListener('click', function () {
+      try { parent.postMessage({ type: 'lamha:opening-opened' }, location.origin); } catch (e) {}
+      var inv = document.getElementById('invite');
+      if (inv) { inv.style.opacity = '1'; inv.style.pointerEvents = 'auto'; }
+    });
+  });
+</script>
 <script src="./vendor/gsap.min.js"></script>
 <script type="module">
+window.__lamha3dBoot=true;
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
@@ -189,6 +232,8 @@ function buildScene(){
     card.position.set(0,mouthY-0.06,0.02); card.scale.setScalar(0.16); s.add(card);
 
     r.render(s,cam);
+    window.__lamha3dReady=true;
+    { const fb=document.getElementById('fb'); if(fb) fb.hidden=true; const c=document.getElementById('c'); if(c) c.style.display=''; }
     gsap.to('#hint',{opacity:0.55,duration:1.2,delay:2.0});
 }
 
