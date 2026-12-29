@@ -150,7 +150,7 @@ const lookTarget=new THREE.Vector3(0,0,0);
 new RGBELoader().load('hdri.hdr',(hdr)=>{
   const pm=new THREE.PMREMGenerator(r); pm.compileEquirectangularShader();
   s.environment=pm.fromEquirectangular(hdr).texture; s.environmentIntensity=1.75; hdr.dispose();
-  new GLTFLoader().load('ribbon-gift.glb?v=1',(g)=>{
+  new GLTFLoader().load('ribbon-gift.glb?v=2',(g)=>{
     const o=g.scene; o.updateMatrixWorld(true);
     const bb=new THREE.Box3().setFromObject(o); const c=bb.getCenter(new THREE.Vector3()); const sz=bb.getSize(new THREE.Vector3());
     o.position.sub(c);
